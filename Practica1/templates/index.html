@@ -1,0 +1,396 @@
+<!DOCTYPE html>
+<html lang="es" class="dark">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description"
+        content="Sistema de búsqueda de rutas entre ciudades de Guatemala usando Prolog e Inteligencia Artificial.">
+    <title>Rutas de Guatemala — IA1</title>
+
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'system-ui', 'sans-serif'],
+                    },
+                    colors: {
+                        brand: {
+                            50: '#eef7ff',
+                            100: '#d9edff',
+                            200: '#bce0ff',
+                            300: '#8ecdff',
+                            400: '#59b0ff',
+                            500: '#338dff',
+                            600: '#1b6df5',
+                            700: '#1458e1',
+                            800: '#1747b6',
+                            900: '#193f8f',
+                            950: '#142857',
+                        }
+                    },
+                    animation: {
+                        'fade-in': 'fadeIn 0.5s ease-out forwards',
+                        'slide-up': 'slideUp 0.4s ease-out forwards',
+                        'pulse-slow': 'pulse 3s ease-in-out infinite',
+                    },
+                    keyframes: {
+                        fadeIn: {
+                            '0%': { opacity: '0' },
+                            '100%': { opacity: '1' },
+                        },
+                        slideUp: {
+                            '0%': { opacity: '0', transform: 'translateY(20px)' },
+                            '100%': { opacity: '1', transform: 'translateY(0)' },
+                        },
+                    }
+                }
+            }
+        }
+    </script>
+
+    <!-- Google Fonts: Inter -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap"
+        rel="stylesheet">
+
+    <style>
+        body {
+            font-family: 'Inter', system-ui, sans-serif;
+            background: linear-gradient(135deg, #0f172a 0%, #1e1b4b 40%, #0f172a 100%);
+            min-height: 100vh;
+        }
+
+
+        .glass-card {
+            background: rgba(30, 41, 59, 0.6);
+            backdrop-filter: blur(16px);
+            -webkit-backdrop-filter: blur(16px);
+            border: 1px solid rgba(100, 116, 139, 0.2);
+        }
+
+        .glass-card-highlight {
+            background: linear-gradient(135deg, rgba(27, 109, 245, 0.15) 0%, rgba(139, 92, 246, 0.1) 100%);
+            backdrop-filter: blur(16px);
+            -webkit-backdrop-filter: blur(16px);
+            border: 1px solid rgba(59, 130, 246, 0.3);
+        }
+
+
+        .input-glow:focus {
+            box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.3), 0 0 20px rgba(59, 130, 246, 0.1);
+        }
+
+
+        .btn-shimmer {
+            position: relative;
+            overflow: hidden;
+        }
+
+        .btn-shimmer::after {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: -100%;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.1), transparent);
+            transition: left 0.5s;
+        }
+
+        .btn-shimmer:hover::after {
+            left: 100%;
+        }
+
+
+        .route-node {
+            transition: all 0.2s ease;
+        }
+
+        .route-node:hover {
+            transform: scale(1.1);
+        }
+
+
+        .table-row-hover {
+            transition: all 0.2s ease;
+        }
+
+        .table-row-hover:hover {
+            background: rgba(59, 130, 246, 0.08);
+        }
+
+
+        ::-webkit-scrollbar {
+            width: 6px;
+        }
+
+        ::-webkit-scrollbar-track {
+            background: rgba(15, 23, 42, 0.5);
+        }
+
+        ::-webkit-scrollbar-thumb {
+            background: rgba(100, 116, 139, 0.4);
+            border-radius: 3px;
+        }
+
+        ::-webkit-scrollbar-thumb:hover {
+            background: rgba(100, 116, 139, 0.6);
+        }
+
+        /* loading spinner */
+        .spinner {
+            border: 3px solid rgba(59, 130, 246, 0.2);
+            border-top: 3px solid #3b82f6;
+            border-radius: 50%;
+            width: 24px;
+            height: 24px;
+            animation: spin 0.8s linear infinite;
+        }
+
+        @keyframes spin {
+            to {
+                transform: rotate(360deg);
+            }
+        }
+
+        /* Notification toast */
+        .toast {
+            animation: slideIn 0.4s ease-out, fadeOut 0.4s ease-in 2.6s forwards;
+        }
+
+        @keyframes slideIn {
+            from {
+                transform: translateX(100%);
+                opacity: 0;
+            }
+
+            to {
+                transform: translateX(0);
+                opacity: 1;
+            }
+        }
+
+        @keyframes fadeOut {
+            from {
+                opacity: 1;
+            }
+
+            to {
+                opacity: 0;
+            }
+        }
+    </style>
+</head>
+
+<body class="text-slate-200 antialiased">
+
+    <!-- Toast container -->
+    <div id="toast-container" class="fixed top-6 right-6 z-50 flex flex-col gap-3"></div>
+
+    <!-- Header -->
+    <header class="relative overflow-hidden">
+        <div
+            class="absolute inset-0 bg-gradient-to-r from-brand-600/10 via-purple-600/10 to-brand-600/10 animate-pulse-slow">
+        </div>
+        <div class="relative max-w-6xl mx-auto px-6 py-10 text-center">
+            <div
+                class="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-brand-500/10 border border-brand-500/20 text-brand-400 text-sm font-medium mb-4">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                        d="M9 20l-5.447-2.724A1 1 0 013 16.382V5.618a1 1 0 011.447-.894L9 7m0 13l6-3m-6 3V7m6 10l4.553 2.276A1 1 0 0021 18.382V7.618a1 1 0 00-.553-.894L15 4m0 13V4m0 0L9 7" />
+                </svg>
+                Inteligencia Artificial 1
+            </div>
+            <h1
+                class="text-4xl md:text-5xl font-extrabold bg-gradient-to-r from-white via-blue-100 to-purple-200 bg-clip-text text-transparent leading-tight">
+                Rutas de Guatemala
+            </h1>
+            <p class="mt-3 text-slate-400 text-lg max-w-xl mx-auto">
+                Sistema inteligente de búsqueda de rutas con Prolog &amp; Flask
+            </p>
+        </div>
+    </header>
+
+    <!-- Main Content -->
+    <main class="max-w-6xl mx-auto px-6 pb-16 space-y-8">
+
+        <!-- Grid: Search + Add Connection -->
+        <div class="grid md:grid-cols-3 gap-6">
+
+            <!-- Formulario 1: Buscar Rutas -->
+            <div class="md:col-span-2 glass-card rounded-2xl p-6">
+                <div class="flex items-center gap-3 mb-6">
+                    <div class="w-10 h-10 rounded-xl bg-brand-500/15 flex items-center justify-center">
+                        <svg class="w-5 h-5 text-brand-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
+                        </svg>
+                    </div>
+                    <h2 class="text-xl font-bold text-white">Buscar Rutas</h2>
+                </div>
+
+                <form id="form-buscar" class="space-y-5">
+                    <div class="grid sm:grid-cols-2 gap-4">
+                        <div>
+                            <label for="input-origen" class="block text-sm font-medium text-slate-400 mb-1.5">Ciudad de
+                                origen</label>
+                            <input type="text" id="input-origen" placeholder="Ej: guatemala" required
+                                class="input-glow w-full px-4 py-3 rounded-xl bg-slate-800/80 border border-slate-700/60 text-white placeholder-slate-500 focus:outline-none focus:border-brand-500 transition-all duration-200">
+                        </div>
+                        <div>
+                            <label for="input-destino" class="block text-sm font-medium text-slate-400 mb-1.5">Ciudad de
+                                destino</label>
+                            <input type="text" id="input-destino" placeholder="Ej: flores" required
+                                class="input-glow w-full px-4 py-3 rounded-xl bg-slate-800/80 border border-slate-700/60 text-white placeholder-slate-500 focus:outline-none focus:border-brand-500 transition-all duration-200">
+                        </div>
+                    </div>
+                    <div class="flex gap-3">
+                        <button type="submit" id="btn-buscar"
+                            class="btn-shimmer flex-1 sm:flex-none inline-flex items-center justify-center gap-2 px-6 py-3 rounded-xl bg-gradient-to-r from-brand-600 to-brand-700 hover:from-brand-500 hover:to-brand-600 text-white font-semibold transition-all duration-200 shadow-lg shadow-brand-600/20 hover:shadow-brand-500/30">
+                            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                    d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
+                            </svg>
+                            Buscar
+                        </button>
+                        <button type="button" id="btn-limpiar"
+                            class="inline-flex items-center justify-center gap-2 px-6 py-3 rounded-xl border border-slate-600/60 text-slate-300 hover:bg-slate-700/50 hover:text-white font-medium transition-all duration-200">
+                            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                    d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+                            </svg>
+                            Limpiar
+                        </button>
+                    </div>
+                </form>
+            </div>
+
+            <!-- Formulario 2: Agregar Conexion -->
+            <div class="glass-card rounded-2xl p-6">
+                <div class="flex items-center gap-3 mb-6">
+                    <div class="w-10 h-10 rounded-xl bg-emerald-500/15 flex items-center justify-center">
+                        <svg class="w-5 h-5 text-emerald-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4" />
+                        </svg>
+                    </div>
+                    <h2 class="text-xl font-bold text-white">Agregar Conexión</h2>
+                </div>
+                <form id="form-agregar" class="space-y-4">
+                    <div>
+                        <label for="add-origen" class="block text-sm font-medium text-slate-400 mb-1.5">Origen</label>
+                        <input type="text" id="add-origen" placeholder="Ej: zacapa" required
+                            class="input-glow w-full px-4 py-2.5 rounded-xl bg-slate-800/80 border border-slate-700/60 text-white placeholder-slate-500 focus:outline-none focus:border-emerald-500 transition-all duration-200">
+                    </div>
+                    <div>
+                        <label for="add-destino" class="block text-sm font-medium text-slate-400 mb-1.5">Destino</label>
+                        <input type="text" id="add-destino" placeholder="Ej: chiquimula" required
+                            class="input-glow w-full px-4 py-2.5 rounded-xl bg-slate-800/80 border border-slate-700/60 text-white placeholder-slate-500 focus:outline-none focus:border-emerald-500 transition-all duration-200">
+                    </div>
+                    <div>
+                        <label for="add-distancia" class="block text-sm font-medium text-slate-400 mb-1.5">Distancia
+                            (km)</label>
+                        <input type="number" id="add-distancia" placeholder="Ej: 35" min="1" required
+                            class="input-glow w-full px-4 py-2.5 rounded-xl bg-slate-800/80 border border-slate-700/60 text-white placeholder-slate-500 focus:outline-none focus:border-emerald-500 transition-all duration-200">
+                    </div>
+                    <button type="submit" id="btn-agregar"
+                        class="btn-shimmer w-full inline-flex items-center justify-center gap-2 px-6 py-3 rounded-xl bg-gradient-to-r from-emerald-600 to-emerald-700 hover:from-emerald-500 hover:to-emerald-600 text-white font-semibold transition-all duration-200 shadow-lg shadow-emerald-600/20 hover:shadow-emerald-500/30">
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4" />
+                        </svg>
+                        Agregar
+                    </button>
+                </form>
+            </div>
+        </div>
+
+        <!-- Loading Indicator -->
+        <div id="loading" class="hidden flex items-center justify-center gap-3 py-8">
+            <div class="spinner"></div>
+            <span class="text-slate-400 font-medium">Consultando Prolog…</span>
+        </div>
+
+        <!-- Results Container -->
+        <div id="resultados" class="hidden space-y-8 animate-fade-in">
+
+            <!-- Ruta Más Corta -->
+            <div id="card-ruta-corta" class="glass-card-highlight rounded-2xl p-6 animate-slide-up">
+                <div class="flex items-center gap-3 mb-5">
+                    <div class="w-10 h-10 rounded-xl bg-amber-500/15 flex items-center justify-center">
+                        <svg class="w-5 h-5 text-amber-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                d="M13 10V3L4 14h7v7l9-11h-7z" />
+                        </svg>
+                    </div>
+                    <h2 class="text-xl font-bold text-white">Ruta Más Corta</h2>
+                    <span id="badge-distancia"
+                        class="ml-auto inline-flex items-center gap-1 px-3 py-1 rounded-full bg-brand-500/20 text-brand-300 text-sm font-semibold"></span>
+                </div>
+                <div id="ruta-visual" class="flex items-center flex-wrap gap-1 py-4"></div>
+            </div>
+
+            <!-- Todas las Rutas -->
+            <div class="glass-card rounded-2xl p-6 animate-slide-up" style="animation-delay: 0.1s;">
+                <div class="flex items-center gap-3 mb-5">
+                    <div class="w-10 h-10 rounded-xl bg-purple-500/15 flex items-center justify-center">
+                        <svg class="w-5 h-5 text-purple-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                d="M4 6h16M4 10h16M4 14h16M4 18h16" />
+                        </svg>
+                    </div>
+                    <h2 class="text-xl font-bold text-white">Todas las Rutas Posibles</h2>
+                    <span id="badge-total"
+                        class="ml-auto inline-flex items-center gap-1 px-3 py-1 rounded-full bg-purple-500/20 text-purple-300 text-sm font-semibold"></span>
+                </div>
+                <div class="overflow-x-auto rounded-xl">
+                    <table class="w-full text-left">
+                        <thead>
+                            <tr class="border-b border-slate-700/50">
+                                <th class="px-4 py-3 text-xs font-semibold text-slate-400 uppercase tracking-wider">#
+                                </th>
+                                <th class="px-4 py-3 text-xs font-semibold text-slate-400 uppercase tracking-wider">Ruta
+                                </th>
+                                <th
+                                    class="px-4 py-3 text-xs font-semibold text-slate-400 uppercase tracking-wider text-right">
+                                    Distancia</th>
+                            </tr>
+                        </thead>
+                        <tbody id="tabla-rutas"></tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <!-- Error Container -->
+        <div id="error-container" class="hidden animate-fade-in">
+            <div class="glass-card rounded-2xl p-6 border-red-500/30">
+                <div class="flex items-center gap-3">
+                    <div class="w-10 h-10 rounded-xl bg-red-500/15 flex items-center justify-center flex-shrink-0">
+                        <svg class="w-5 h-5 text-red-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-2.5L13.732 4c-.77-.833-1.964-.833-2.732 0L4.082 16.5c-.77.833.192 2.5 1.732 2.5z" />
+                        </svg>
+                    </div>
+                    <p id="error-msg" class="text-red-300 font-medium"></p>
+                </div>
+            </div>
+        </div>
+
+    </main>
+
+    <!-- Footer -->
+    <footer class="border-t border-slate-800/60 py-6 text-center text-sm text-slate-500">
+        <p>Engel Emilio Coc Raxjal — 202200314 · Inteligencia Artificial 1 · USAC</p>
+    </footer>
+
+    <!-- JavaScript separado -->
+    <script src="{{ url_for('static', filename='js/app.js') }}"></script>
+
+</body>
+
+</html>
