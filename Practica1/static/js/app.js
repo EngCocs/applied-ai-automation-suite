@@ -99,7 +99,7 @@ function renderTablaRutas(rutas) {
     rutas.forEach((item, i) => {
         const tr = document.createElement("tr");
         tr.className = `table-row-hover border-b border-slate-700/30 ${i === 0 ? "bg-brand-500/5" : ""}`;
-        const rutaTexto = item.ruta.map(c => capitalize(c)).join(" → ");
+        const rutaTexto = item.ruta.map(c => capitalize(c)).join(" ⮞ ");
         tr.innerHTML = `
             <td class="px-4 py-3.5 text-sm font-semibold ${i === 0 ? "text-brand-400" : "text-slate-500"}">${i + 1}</td>
             <td class="px-4 py-3.5 text-sm ${i === 0 ? "text-white font-semibold" : "text-slate-300"}">${rutaTexto}</td>
