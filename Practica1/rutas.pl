@@ -1,3 +1,5 @@
+
+:- discontiguous distancia/3.
 distancia(guatemala, antigua, 40).
 distancia(antigua, guatemala, 40).
 
@@ -84,3 +86,9 @@ todas_las_rutas(Origen, Destino, ListaRutas) :-
         buscar_ruta(Origen, Destino, [Origen], Ruta, Dist),
         ListaRutas
     ).
+
+% Conexión dinámica: zacapa <-> chiquimula
+distancia('zacapa', 'chiquimula', 35).
+distancia('chiquimula', 'zacapa', 35).
+
+

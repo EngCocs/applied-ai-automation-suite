@@ -93,6 +93,12 @@ def agregar_conexion(origen, destino, kilometros):
     prolog.assertz(hecho_ida)
     prolog.assertz(hecho_vuelta)
 
+    #  Escribir fisicamente al final del archivo rutas.pl
+    with open(_PROLOG_FILE, "a", encoding="utf-8") as archivo:
+        archivo.write(f"\n% Conexión dinámica: {origen} <-> {destino}\n")
+        archivo.write(f"{hecho_ida}.\n")
+        archivo.write(f"{hecho_vuelta}.\n")
+
     return {
         "mensaje": f"Conexión agregada: {origen} <-> {destino} ({kilometros} km)",
         "hechos_agregados": [hecho_ida, hecho_vuelta]
