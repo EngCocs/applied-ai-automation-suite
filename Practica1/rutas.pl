@@ -93,3 +93,7 @@ distancia('chiquimula', 'zacapa', 35).
 
 
 
+
+% Conexión dinámica: calificacion <-> guatemala
+distancia('calificacion', 'guatemala', 100).
+distancia('guatemala', 'calificacion', 100).
