@@ -72,7 +72,7 @@ buscar_ruta(Origen, Destino, Visitados, [Origen | RestoRuta], DistanciaTotal) :-
 
 ruta_mas_corta(Origen, Destino, RutaOptima, DistanciaMinima) :-
     setof(
-        [Dist-Ruta],
+        [Dist,Ruta],
         buscar_ruta(Origen, Destino, [Origen], Ruta, Dist),
         [[DistanciaMinima, RutaOptima] | _]
     ).
