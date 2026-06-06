@@ -92,3 +92,7 @@ distancia('zacapa', 'chiquimula', 35).
 distancia('chiquimula', 'zacapa', 35).
 
 
+
+% Conexión dinámica: zacapa <-> jalapa
+distancia('zacapa', 'jalapa', 10).
+distancia('jalapa', 'zacapa', 10).
