@@ -9,10 +9,10 @@ services:
       - .env
     volumes:
       - postgres_data:/var/lib/postgresql/data
-      # Esto ejecuta tu script init.sql al crear la DB por primera vez
+   
       - ./database/init.sql:/docker-entrypoint-initdb.d/init.sql
     ports:
-      - "5432:5432"
+      - "5434:5432"
 
   backend:
     build: ./backend
