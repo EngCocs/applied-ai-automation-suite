@@ -1,11 +1,13 @@
 from flask import Flask, jsonify
 from config.db import get_db_connection
 from controllers.admin_controller import admin_bp # Importamos el Blueprint
+from controllers.auth_controller import auth_bp
 
 app = Flask(__name__)
 
 # Registramos el Blueprint del CRUD
 app.register_blueprint(admin_bp)
+app.register_blueprint(auth_bp)
 
 @app.route('/api/health', methods=['GET'])
 def health_check():
