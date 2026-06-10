@@ -72,7 +72,7 @@ buscar_ruta(Origen, Destino, Visitados, [Origen | RestoRuta], DistanciaTotal) :-
 
 ruta_mas_corta(Origen, Destino, RutaOptima, DistanciaMinima) :-
     setof(
-        [Dist,Ruta],
+        [DistRuta],
         buscar_ruta(Origen, Destino, [Origen], Ruta, Dist),
         [[DistanciaMinima, RutaOptima] | _]
     ).
@@ -92,8 +92,3 @@ distancia('zacapa', 'chiquimula', 35).
 distancia('chiquimula', 'zacapa', 35).
 
 
-
-
-% Conexión dinámica: calificacion <-> guatemala
-distancia('calificacion', 'guatemala', 100).
-distancia('guatemala', 'calificacion', 100).

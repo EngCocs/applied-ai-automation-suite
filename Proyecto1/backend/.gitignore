@@ -1,0 +1,6 @@
+.env
+__pycache__/
+venv/
+service/
+controller/
+knowledge_base/
