@@ -103,3 +103,32 @@ def update_group_id():
     finally:
         if conn:
             conn.close()
+
+# RUTAS PARA ESTADÍSTICAS 
+@admin_bp.route('/api/stats', methods=['GET'])
+def get_stats():
+    from config.db import get_db_connection
+    conn = get_db_connection()
+    try:
+        cur = conn.cursor()
+        # 1. Total de consultas
+        cur.execute("SELECT COUNT(*) FROM query_logs")
+        total_queries = cur.fetchone()[0]
+        
+        # 2. Últimas 10 consultas (historial)
+        cur.execute("SELECT telegram_user, query_text, response_text, created_at FROM query_logs ORDER BY created_at DESC LIMIT 10")
+        logs = [{"user": r[0], "query": r[1], "response": r[2], "date": str(r[3])} for r in cur.fetchall()]
+        
+        cur.close()
+        return jsonify({
+            "status": "success", 
+            "data": {
+                "total_queries": total_queries,
+                "recent_logs": logs
+            }
+        }), 200
+    except Exception as e:
+        return jsonify({"status": "error", "message": str(e)}), 500
+    finally:
+        if conn:
+            conn.close()

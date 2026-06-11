@@ -3,11 +3,12 @@ import React, { useState, useEffect } from 'react';
 import { api } from '../api';
 
 export default function Dashboard({ onLogout }) {
-  const [activeTab, setActiveTab] = useState('faqs'); // faqs | categories | settings
+  const [activeTab, setActiveTab] = useState('faqs'); // faqs | categories | settings | stats
 
   // Estados para datos
   const [faqs, setFaqs] = useState([]);
   const [categories, setCategories] = useState([]);
+  const [stats, setStats] = useState({ total_queries: 0, recent_logs: [] });
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
   const [successMsg, setSuccessMsg] = useState('');
@@ -15,24 +16,26 @@ export default function Dashboard({ onLogout }) {
   // Formularios
   const [faqForm, setFaqForm] = useState({ id: null, category_id: '', question: '', answer: '' });
   const [catForm, setCatForm] = useState({ id: null, name: '' });
-  const [groupId, setGroupId] = useState(''); // Para Ajustes
+  const [groupId, setGroupId] = useState('');
 
   const fetchData = async () => {
     setLoading(true);
+    setSuccessMsg('');
     try {
       if (activeTab === 'faqs') {
         const res = await api('/api/faqs');
         setFaqs(res.data || []);
-        // Cargamos categorias para el select del formulario
         const catRes = await api('/api/categories');
         setCategories(catRes.data || []);
       } else if (activeTab === 'categories') {
         const res = await api('/api/categories');
         setCategories(res.data || []);
       } else if (activeTab === 'settings') {
-
         const res = await api('/api/settings/telegram_group');
         setGroupId(res.data || '');
+      } else if (activeTab === 'stats') {
+        const res = await api('/api/stats');
+        setStats(res.data || { total_queries: 0, recent_logs: [] });
       }
     } catch (err) {
       setError(err.message);
@@ -46,7 +49,7 @@ export default function Dashboard({ onLogout }) {
     fetchData();
   }, [activeTab]);
 
-  //  CRUD FAQs 
+  // CRUD FAQs 
   const handleSaveFaq = async (e) => {
     e.preventDefault();
     try {
@@ -68,7 +71,7 @@ export default function Dashboard({ onLogout }) {
     } catch (err) { setError(err.message); }
   };
 
-  //  CRUD CATEGORÍAS 
+  // CRUD CATEGORÍAS
   const handleSaveCat = async (e) => {
     e.preventDefault();
     try {
@@ -89,6 +92,8 @@ export default function Dashboard({ onLogout }) {
       fetchData();
     } catch (err) { setError(err.message); }
   };
+
+  //  GUARDAR AJUSTES 
   const handleSaveSettings = async (e) => {
     e.preventDefault();
     setError('');
@@ -104,7 +109,7 @@ export default function Dashboard({ onLogout }) {
     }
   };
 
-  //  ESTILOS 
+  // ESTILOS 
   const styles = {
     container: { minHeight: '100vh', backgroundColor: '#0f172a', color: '#f8fafc', padding: '2rem', fontFamily: 'sans-serif' },
     header: { display: 'flex', justifyContent: 'space-between', alignItems: 'center', borderBottom: '1px solid #334155', paddingBottom: '1rem', marginBottom: '1.5rem' },
@@ -131,15 +136,17 @@ export default function Dashboard({ onLogout }) {
       {error && <div style={{ backgroundColor: '#fecaca', color: '#991b1b', padding: '1rem', marginBottom: '1rem', borderRadius: '4px' }}>{error}</div>}
       {successMsg && <div style={{ backgroundColor: '#bbf7d0', color: '#166534', padding: '1rem', marginBottom: '1rem', borderRadius: '4px' }}>{successMsg}</div>}
 
+      {/* MENÚ DE NAVEGACIÓN  */}
       <nav style={styles.nav}>
         <button style={styles.tabBtn(activeTab === 'faqs')} onClick={() => setActiveTab('faqs')}>Preguntas (FAQs)</button>
         <button style={styles.tabBtn(activeTab === 'categories')} onClick={() => setActiveTab('categories')}>Categorías</button>
         <button style={styles.tabBtn(activeTab === 'settings')} onClick={() => setActiveTab('settings')}>Ajustes del Bot</button>
+        <button style={styles.tabBtn(activeTab === 'stats')} onClick={() => setActiveTab('stats')}>Estadísticas</button>
       </nav>
 
       {loading && <p>Cargando datos...</p>}
 
-      {/* --- VISTA FAQS --- */}
+      {/*  VISTA FAQS  */}
       {!loading && activeTab === 'faqs' && (
         <>
           <div style={styles.formContainer}>
@@ -179,7 +186,7 @@ export default function Dashboard({ onLogout }) {
         </>
       )}
 
-      {/* --- VISTA CATEGORÍAS --- */}
+      {/*  VISTA CATEGORÍAS  */}
       {!loading && activeTab === 'categories' && (
         <>
           <div style={styles.formContainer}>
@@ -209,8 +216,8 @@ export default function Dashboard({ onLogout }) {
         </>
       )}
 
-      {/* --- VISTA AJUSTES --- */}
-      {activeTab === 'settings' && (
+      {/*  VISTA AJUSTES  */}
+      {!loading && activeTab === 'settings' && (
         <div style={styles.formContainer}>
           <h3>Configuración del Sistema</h3>
           <p style={{ color: '#94a3b8', marginBottom: '1rem' }}>
@@ -232,6 +239,41 @@ export default function Dashboard({ onLogout }) {
             <button type="submit" style={styles.btnPrimary}>Guardar Ajustes</button>
           </form>
         </div>
+      )}
+
+      {/*  ESTADÍSTICAS  */}
+      {!loading && activeTab === 'stats' && (
+        <>
+          <div style={{ ...styles.formContainer, display: 'flex', alignItems: 'center', gap: '2rem' }}>
+            <div>
+              <h3 style={{ margin: 0, color: '#38bdf8', fontSize: '2rem' }}>{stats.total_queries}</h3>
+              <p style={{ color: '#94a3b8', margin: 0 }}>Consultas Totales Atendidas</p>
+            </div>
+          </div>
+
+          <h3 style={{ color: '#f8fafc', marginBottom: '1rem' }}>Últimas 10 Consultas al Bot</h3>
+          <table style={styles.table}>
+            <thead>
+              <tr>
+                <th style={styles.th}>Usuario Telegram</th>
+                <th style={styles.th}>Pregunta Recibida</th>
+                <th style={styles.th}>Respuesta del Bot</th>
+              </tr>
+            </thead>
+            <tbody>
+              {stats.recent_logs.map((log, index) => (
+                <tr key={index}>
+                  <td style={styles.td}>{log.user}</td>
+                  <td style={styles.td}>{log.query}</td>
+                  <td style={{ ...styles.td, fontSize: '0.9rem', color: '#cbd5e1' }}>{log.response}</td>
+                </tr>
+              ))}
+              {stats.recent_logs.length === 0 && (
+                <tr><td colSpan="3" style={{ ...styles.td, textAlign: 'center' }}>No hay consultas registradas aún.</td></tr>
+              )}
+            </tbody>
+          </table>
+        </>
       )}
     </div>
   );
