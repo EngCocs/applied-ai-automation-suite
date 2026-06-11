@@ -99,9 +99,12 @@ Haz clic en la pestaña **Ajustes del Bot** para configurar parámetros globales
 
 ![Captura de búsqueda exitosa](/Practica2/doc/img/id.png)
 
+### Paso 5: Estadísticas
+Haz clic en la pestaña **Estadísticas** para ver las estadísticas del sistema, como el número total de consultas y las últimas consultas.
 
+![Captura de búsqueda exitosa](/Practica2/doc/img/image.png)
 
-### Paso 5: Cerrar Sesión
+### Paso 6: Cerrar Sesión
 Haz clic en el botón rojo **Cerrar Sesión** en la esquina superior derecha para limpiar de forma segura tus credenciales del navegador.
 
 ---
