@@ -1,13 +1,15 @@
 import os
 import threading
+from flask_cors import CORS
 from controllers.bot_controller import start_bot
-from flask import Flask, jsonify
+from flask import Flask, jsonify, request
 from config.db import get_db_connection
 from controllers.admin_controller import admin_bp # Importamos el Blueprint
 from controllers.auth_controller import auth_bp
 
-
 app = Flask(__name__)
+CORS(app)
+
 
 # Registramos el Blueprint del CRUD
 app.register_blueprint(admin_bp)

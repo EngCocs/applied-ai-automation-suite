@@ -1,7 +1,7 @@
 # backend/services/admin_service.py
 from repositories import admin_repository as repo
 
-#  Logica de Categorías 
+#  Logica de Categorias 
 
 def get_all_categories():
     try:
