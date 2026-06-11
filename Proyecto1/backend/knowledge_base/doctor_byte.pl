@@ -6,6 +6,10 @@
 :- dynamic falla/2.
 :- dynamic recomendacion/2.
 
+:- discontiguous sintoma/1.
+:- discontiguous falla/2.
+:- discontiguous recomendacion/2.
+
 %  HECHOS: Sintomas (15 sintomas comunes de PC)
 
 
@@ -158,3 +162,8 @@ sintoma(bateria_no_carga).
 
 falla(bateria_desgastada, [bateria_no_carga,se_apaga_solo]).
 recomendacion(bateria_desgastada, 'Reemplace la bateria por una original y verifique el estado del cargador.').
+
+sintoma(dolor_de_cabeza).
+
+falla(mala_alimentacion, [dolor_de_cabeza]).
+recomendacion(mala_alimentacion, 'Coma bien xd').

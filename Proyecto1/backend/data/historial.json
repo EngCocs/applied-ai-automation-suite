@@ -7,7 +7,7 @@
         ],
         "falla": "fallo_tarjeta_video",
         "recomendacion": "Actualice o reinstale los drivers de video. Pruebe la tarjeta en otro slot PCIe. Verifique la alimentacion de la GPU. Si el problema persiste, la tarjeta puede requerir reemplazo.",
-        "estado": "Pendiente"
+        "estado": "Resuelto"
     },
     {
         "id": "0f8ad485-e229-409b-a33f-4baa514c8423",
@@ -27,6 +27,27 @@
         ],
         "falla": "infeccion_malware",
         "recomendacion": "Ejecute un analisis completo con Malwarebytes y Windows Defender en modo seguro. Elimine los programas sospechosos. Considere un formateo si la infeccion es severa y persistente.",
+        "estado": "Pendiente"
+    },
+    {
+        "id": "6b555d99-0f3e-46f8-ae8e-b12567a680b1",
+        "fecha": "2026-06-11T16:20:00.321771",
+        "sintomas": [
+            "se_apaga_solo",
+            "no_enciende"
+        ],
+        "falla": "fuente_poder_defectuosa",
+        "recomendacion": "Pruebe con un multimetro los voltajes de salida de la fuente. Verifique todas las conexiones de alimentacion. Reemplace la fuente de poder si los voltajes estan fuera de rango (+/- 5%).",
+        "estado": "Pendiente"
+    },
+    {
+        "id": "69cf06f3-d78f-4f53-af20-3ca6b785c579",
+        "fecha": "2026-06-11T16:24:11.306201",
+        "sintomas": [
+            "dolor_de_cabeza"
+        ],
+        "falla": "mala_alimentacion",
+        "recomendacion": "Coma bien xd",
         "estado": "Pendiente"
     }
 ]
