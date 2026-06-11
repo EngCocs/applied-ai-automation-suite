@@ -10,6 +10,7 @@ export default function Dashboard({ onLogout }) {
   const [categories, setCategories] = useState([]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
+  const [successMsg, setSuccessMsg] = useState('');
 
   // Formularios
   const [faqForm, setFaqForm] = useState({ id: null, category_id: '', question: '', answer: '' });
@@ -28,6 +29,10 @@ export default function Dashboard({ onLogout }) {
       } else if (activeTab === 'categories') {
         const res = await api('/api/categories');
         setCategories(res.data || []);
+      } else if (activeTab === 'settings') {
+
+        const res = await api('/api/settings/telegram_group');
+        setGroupId(res.data || '');
       }
     } catch (err) {
       setError(err.message);
@@ -84,6 +89,20 @@ export default function Dashboard({ onLogout }) {
       fetchData();
     } catch (err) { setError(err.message); }
   };
+  const handleSaveSettings = async (e) => {
+    e.preventDefault();
+    setError('');
+    setSuccessMsg('');
+    try {
+      await api('/api/settings/telegram_group', {
+        method: 'PUT',
+        body: JSON.stringify({ group_id: groupId })
+      });
+      setSuccessMsg('¡ID del grupo guardado correctamente!');
+    } catch (err) {
+      setError(err.message);
+    }
+  };
 
   //  ESTILOS 
   const styles = {
@@ -110,6 +129,7 @@ export default function Dashboard({ onLogout }) {
       </header>
 
       {error && <div style={{ backgroundColor: '#fecaca', color: '#991b1b', padding: '1rem', marginBottom: '1rem', borderRadius: '4px' }}>{error}</div>}
+      {successMsg && <div style={{ backgroundColor: '#bbf7d0', color: '#166534', padding: '1rem', marginBottom: '1rem', borderRadius: '4px' }}>{successMsg}</div>}
 
       <nav style={styles.nav}>
         <button style={styles.tabBtn(activeTab === 'faqs')} onClick={() => setActiveTab('faqs')}>Preguntas (FAQs)</button>
@@ -196,7 +216,7 @@ export default function Dashboard({ onLogout }) {
           <p style={{ color: '#94a3b8', marginBottom: '1rem' }}>
             Aquí puedes configurar parámetros adicionales del bot, como el grupo de notificaciones.
           </p>
-          <form onSubmit={(e) => { e.preventDefault(); alert('¡Nota: Se necesita crear el endpoint en el backend para guardar este dato de forma permanente!'); }}>
+          <form onSubmit={handleSaveSettings}>
             <div style={styles.inputGroup}>
               <label style={{ display: 'flex', flexDirection: 'column', width: '100%', gap: '0.5rem' }}>
                 <span>ID del Grupo de Telegram (Notificaciones):</span>

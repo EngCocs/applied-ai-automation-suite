@@ -40,7 +40,12 @@ CREATE TABLE system_config (
     updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
 );
 
+CREATE TABLE IF NOT EXISTS settings (
+    key VARCHAR(50) PRIMARY KEY,
+    value VARCHAR(255)
+);
 
+INSERT INTO settings (key, value) VALUES ('telegram_group_id', '') ON CONFLICT DO NOTHING;
 
 
 -- Insertar usuario administrador obligatorio

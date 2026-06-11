@@ -39,9 +39,9 @@ def health_check():
 
 if __name__ == '__main__':
     
-    # WERKZEUG_RUN_MAIN=true asegura que el hilo secundario del bot inicie solo una vez.
-    if not app.debug or os.environ.get("WERKZEUG_RUN_MAIN") == "true":
-        bot_thread = threading.Thread(target=start_bot, daemon=True)
-        bot_thread.start()
+    # Lanzamos el bot en un hilo secundario sin condicionales extraños
+    bot_thread = threading.Thread(target=start_bot, daemon=True)
+    bot_thread.start()
 
-    app.run(host='0.0.0.0', port=8000, debug=True)
+    # debug=False y use_reloader=False garantizan que solo exista UN proceso
+    app.run(host='0.0.0.0', port=8000, debug=False, use_reloader=False)

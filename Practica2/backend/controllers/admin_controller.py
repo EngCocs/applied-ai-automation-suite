@@ -61,3 +61,45 @@ def update_faq(id):
 def delete_faq(id):
     res, code = svc.delete_faq(id)
     return jsonify(res), code
+
+#  RUTAS PARA AJUSTES 
+
+@admin_bp.route('/api/settings/telegram_group', methods=['GET'])
+def get_group_id():
+    from config.db import get_db_connection
+    conn = get_db_connection()
+    try:
+        cur = conn.cursor()
+        cur.execute("SELECT value FROM settings WHERE key='telegram_group_id'")
+        row = cur.fetchone()
+        cur.close()
+        return jsonify({"status": "success", "data": row[0] if row else ""}), 200
+    except Exception as e:
+        return jsonify({"status": "error", "message": str(e)}), 500
+    finally:
+        if conn:
+            conn.close()
+
+@admin_bp.route('/api/settings/telegram_group', methods=['PUT'])
+def update_group_id():
+    from config.db import get_db_connection
+    data = request.get_json()
+    group_id = data.get('group_id', '')
+    
+    conn = get_db_connection()
+    try:
+        cur = conn.cursor()
+        # Actualiza el valor y si por algun motivo no existe la llave, la crea
+        cur.execute("""
+            INSERT INTO settings (key, value) VALUES ('telegram_group_id', %s)
+            ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value
+        """, (group_id,))
+        conn.commit()
+        cur.close()
+        return jsonify({"status": "success", "message": "ID del grupo actualizado"}), 200
+    except Exception as e:
+        conn.rollback()
+        return jsonify({"status": "error", "message": str(e)}), 500
+    finally:
+        if conn:
+            conn.close()

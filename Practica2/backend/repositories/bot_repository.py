@@ -1,25 +1,20 @@
 # backend/repositories/bot_repository.py
 from config.db import get_db_connection
 
-def find_faq_by_keyword(keyword):
+def get_all_faqs():
     conn = get_db_connection()
     if conn is None:
         raise Exception("Database connection error")
     try:
         cur = conn.cursor()
-        search_pattern = f"%{keyword}%"
-        cur.execute(
-            "SELECT question, answer FROM faqs WHERE question ILIKE %s OR answer ILIKE %s LIMIT 1",
-            (search_pattern, search_pattern)
-        )
-        row = cur.fetchone()
+        # Traemos TODO el catálogo de preguntas
+        cur.execute("SELECT question, answer FROM faqs")
+        rows = cur.fetchall()
         cur.close()
-        if row:
-            return {
-                "question": row[0],
-                "answer": row[1]
-            }
-        return None
+        
+        if rows:
+            return [{"question": row[0], "answer": row[1]} for row in rows]
+        return []
     finally:
         conn.close()
 

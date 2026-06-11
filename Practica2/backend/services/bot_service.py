@@ -1,22 +1,34 @@
 # backend/services/bot_service.py
-from repositories import bot_repository as repo
 import unicodedata
+from repositories import bot_repository as repo
 
-def clean_text(text):
-    
-    text = text.replace('?', '').replace('¿', '').lower()
+def normalize_text(text):
+    """Limpia el texto: quita tildes, signos y lo pasa a minúsculas."""
+    if not text: 
+        return ""
     text = ''.join(c for c in unicodedata.normalize('NFD', text) if unicodedata.category(c) != 'Mn')
-    return text
+    return text.replace('?', '').replace('¿', '').strip().lower()
 
 def process_message(telegram_user, query_text):
     response_text = "No encontré respuesta"
-   
-    query_text_clean = clean_text(query_text) 
+    
+    # 1. Limpiamos lo que el usuario escribió en Telegram
+    user_query_clean = normalize_text(query_text)
     
     try:
-        faq = repo.find_faq_by_keyword(query_text_clean)
-        if faq:
-            response_text = faq["answer"]
+        # 2. Traemos todas las FAQs de la BD
+        all_faqs = repo.get_all_faqs()
+        
+        # 3. Buscamos la coincidencia en la memoria de Python
+        for faq in all_faqs:
+            # Limpiamos la pregunta tal como está guardada en la base de datos
+            db_question_clean = normalize_text(faq["question"])
+            
+            # Si el texto que escribiste es parte de la pregunta en la BD, respondemos
+            if user_query_clean in db_question_clean:
+                response_text = faq["answer"]
+                break
+                
     except Exception as e:
         response_text = f"Error al buscar respuesta: {str(e)}"
     finally:
