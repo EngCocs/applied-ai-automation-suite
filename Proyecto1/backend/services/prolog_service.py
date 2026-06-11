@@ -1,14 +1,9 @@
-"""
-Doctor Byte - Servicio de Integración con Prolog
-Interfaz entre Flask y el motor de inferencia SWI-Prolog via pyswip
-"""
 
 import os
 from pyswip import Prolog, Atom, Variable, Functor, call
 
-# ------------------------------------------------------------
 #  Configuración y carga del motor Prolog
-# ------------------------------------------------------------
+
 
 _BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 _KB_PATH = os.path.join(_BASE_DIR, '..', 'knowledge_base', 'doctor_byte.pl')
@@ -23,15 +18,12 @@ except Exception as e:
         f"[Doctor Byte] No se pudo cargar la base de conocimiento: {_KB_PATH}\nError: {e}"
     )
 
-# ------------------------------------------------------------
-#  Helper privado: decodificar salida de pyswip
-# ------------------------------------------------------------
+
+# decodificar salida de pyswip
+
 
 def _decodificar(valor):
-    """
-    Convierte la salida de pyswip a string Python limpio.
-    Maneja: bytes, Atom de SWI, str y tipos primitivos.
-    """
+    
     if isinstance(valor, bytes):
         return valor.decode('utf-8', errors='replace').strip()
 
@@ -54,10 +46,7 @@ def _decodificar(valor):
 
 
 def _limpiar_string(texto):
-    """
-    Elimina comillas simples sobrantes que SWI-Prolog agrega
-    en atoms con espacios o caracteres especiales.
-    """
+   
     if not texto:
         return texto
     if texto.startswith("'") and texto.endswith("'"):
@@ -70,18 +59,12 @@ def _decodificar_completo(valor):
     return _limpiar_string(_decodificar(valor))
 
 
-# ------------------------------------------------------------
-#  Helper privado: formatear lista Python -> lista Prolog
-# ------------------------------------------------------------
+
+#  formatear lista Python -> lista Prolog
+
 
 def _lista_a_prolog(lista_sintomas):
-    """
-    Convierte una lista de strings Python a sintaxis de lista Prolog.
-
-    Ejemplo:
-        ['pantalla_azul', 'se_apaga_solo']
-        -> '[pantalla_azul,se_apaga_solo]'
-    """
+    
     if not lista_sintomas:
         return '[]'
 
@@ -94,28 +77,12 @@ def _lista_a_prolog(lista_sintomas):
     return '[' + ','.join(items_limpios) + ']'
 
 
-# ------------------------------------------------------------
+
 #  Función principal pública
-# ------------------------------------------------------------
+
 
 def obtener_diagnostico(lista_sintomas):
-    """
-    Consulta el motor Prolog con los síntomas del usuario y retorna
-    el diagnóstico más probable.
-
-    Args:
-        lista_sintomas (list[str]): Lista de síntomas en formato string.
-            Ejemplo: ['pantalla_azul', 'se_apaga_solo', 'reinicios_inesperados']
-
-    Returns:
-        dict | None:
-            En caso de éxito:
-                {
-                    "falla": str,           # Identificador de la falla
-                    "recomendacion": str    # Texto de recomendación
-                }
-            En caso de error o sin resultados: None
-    """
+    
     if not lista_sintomas or not isinstance(lista_sintomas, list):
         return None
 
@@ -152,27 +119,12 @@ def obtener_diagnostico(lista_sintomas):
         return None
 
 
-# ------------------------------------------------------------
-#  Función auxiliar: obtener todos los diagnósticos posibles
-# ------------------------------------------------------------
+
+#  obtener todos los diagnósticos posibles
+
 
 def obtener_todos_diagnosticos(lista_sintomas):
-    """
-    Retorna todos los diagnósticos posibles para el conjunto de síntomas,
-    ordenados por relevancia (mayor número de coincidencias primero).
-
-    Args:
-        lista_sintomas (list[str]): Lista de síntomas en formato string.
-
-    Returns:
-        list[dict] | None:
-            Lista de diagnósticos en formato:
-                [
-                    {"falla": str, "recomendacion": str},
-                    ...
-                ]
-            None si ocurre un error.
-    """
+    
     if not lista_sintomas or not isinstance(lista_sintomas, list):
         return None
 
@@ -206,18 +158,12 @@ def obtener_todos_diagnosticos(lista_sintomas):
         return None
 
 
-# ------------------------------------------------------------
-#  Función auxiliar: listar síntomas conocidos
-# ------------------------------------------------------------
+
+#   listar síntomas conocidos
+
 
 def obtener_sintomas_conocidos():
-    """
-    Retorna la lista completa de síntomas registrados en la base de conocimiento.
-
-    Returns:
-        list[str]: Lista de síntomas disponibles.
-        None si ocurre un error.
-    """
+    
     try:
         resultados = list(_prolog.query("sintoma(S)"))
         return [_decodificar_completo(r['S']) for r in resultados]
@@ -226,21 +172,53 @@ def obtener_sintomas_conocidos():
         return None
 
 
-# ------------------------------------------------------------
-#  Función auxiliar: listar fallas conocidas
-# ------------------------------------------------------------
+
+#  listar fallas conocidas
+
 
 def obtener_fallas_conocidas():
-    """
-    Retorna la lista completa de fallas registradas en la base de conocimiento.
-
-    Returns:
-        list[str]: Lista de fallas diagnosticables.
-        None si ocurre un error.
-    """
+    
     try:
         resultados = list(_prolog.query("falla(Nombre, _)"))
         return [_decodificar_completo(r['Nombre']) for r in resultados]
     except Exception as e:
         print(f"[Doctor Byte] Error al obtener fallas: {e}")
         return None
+
+
+
+#  Funciones de modificación (CRUD Base de Conocimiento)
+
+
+def agregar_sintoma(nuevo_sintoma):
+   
+    sintoma_limpio = str(nuevo_sintoma).strip().lower().replace(' ', '_')
+    try:
+        _prolog.assertz(f"sintoma({sintoma_limpio})")
+        with open(_KB_PATH, 'a', encoding='utf-8') as f:
+            f.write(f"\nsintoma({sintoma_limpio}).\n")
+        return {"success": True, "message": f"Síntoma '{sintoma_limpio}' agregado correctamente"}
+    except Exception as e:
+        return {"success": False, "error": str(e)}
+
+
+def agregar_falla(nombre_falla, lista_sintomas, texto_recomendacion):
+    
+    falla_limpia = str(nombre_falla).strip().lower().replace(' ', '_')
+    sintomas_prolog = _lista_a_prolog(lista_sintomas)
+    
+    # Escapar comillas simples en el texto de recomendación para Prolog
+    recomendacion_escapada = str(texto_recomendacion).replace("'", "''")
+    
+    try:
+        _prolog.assertz(f"falla({falla_limpia}, {sintomas_prolog})")
+        _prolog.assertz(f"recomendacion({falla_limpia}, '{recomendacion_escapada}')")
+        
+        with open(_KB_PATH, 'a', encoding='utf-8') as f:
+            f.write(f"\nfalla({falla_limpia}, {sintomas_prolog}).\n")
+            f.write(f"recomendacion({falla_limpia}, '{recomendacion_escapada}').\n")
+            
+        return {"success": True, "message": f"Falla '{falla_limpia}' agregada correctamente"}
+    except Exception as e:
+        return {"success": False, "error": str(e)}
+

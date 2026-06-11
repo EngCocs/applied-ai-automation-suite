@@ -1,39 +1,21 @@
-"""
-Doctor Byte - Controlador de Diagnóstico
-Exposición REST de los endpoints de diagnóstico e información de síntomas.
-"""
+
 
 from flask import Blueprint, request, jsonify
 from services.prolog_service import obtener_diagnostico, obtener_sintomas_conocidos
 
-# ------------------------------------------------------------
-#  Blueprint
-# ------------------------------------------------------------
 
 diagnostico_bp = Blueprint('diagnostico_bp', __name__)
 
 
-# ------------------------------------------------------------
+
 #  POST /api/diagnosticar
-# ------------------------------------------------------------
+
 
 @diagnostico_bp.route('/diagnosticar', methods=['POST'])
 def diagnosticar():
-    """
-    Recibe una lista de síntomas y retorna el diagnóstico más probable.
+    
 
-    Request Body (JSON):
-        {
-            "sintomas": ["pantalla_azul", "se_apaga_solo", "reinicios_inesperados"]
-        }
-
-    Responses:
-        200 - Diagnóstico encontrado
-        400 - Entrada inválida o vacía
-        500 - Error interno del motor Prolog
-    """
-
-    # -- Validar Content-Type ------------------------------------------------
+    #  Validar Content-Type 
     if not request.is_json:
         return jsonify({
             "error": "Content-Type debe ser application/json",
@@ -42,14 +24,14 @@ def diagnosticar():
 
     body = request.get_json(silent=True)
 
-    # -- Validar existencia del body -----------------------------------------
+    #  Validar existencia del body 
     if body is None:
         return jsonify({
             "error": "El cuerpo de la solicitud no es JSON válido",
             "codigo": "JSON_INVALIDO"
         }), 400
 
-    # -- Validar campo 'sintomas' --------------------------------------------
+    #  Validar campo 'sintomas'
     sintomas = body.get('sintomas')
 
     if sintomas is None:
@@ -70,7 +52,7 @@ def diagnosticar():
             "codigo": "LISTA_VACIA"
         }), 400
 
-    # -- Validar que cada síntoma sea un string no vacío --------------------
+    #  Validar que cada síntoma sea un string no vacío 
     for i, s in enumerate(sintomas):
         if not isinstance(s, str) or not s.strip():
             return jsonify({
@@ -80,7 +62,7 @@ def diagnosticar():
                 "valor": s
             }), 400
 
-    # -- Llamar al motor Prolog ----------------------------------------------
+    #  Llamar al motor Prolog 
     try:
         resultado = obtener_diagnostico(sintomas)
     except Exception as e:
@@ -90,14 +72,14 @@ def diagnosticar():
             "detalle": str(e)
         }), 500
 
-    # -- Sin resultados ------------------------------------------------------
+    #  Sin resultados
     if resultado is None:
         return jsonify({
             "error": "El motor de inferencia no retornó resultados",
             "codigo": "SIN_RESULTADO"
         }), 500
 
-    # -- Respuesta exitosa ---------------------------------------------------
+    #  Respuesta exitosa 
     return jsonify({
         "falla": resultado.get("falla"),
         "recomendacion": resultado.get("recomendacion"),
@@ -105,22 +87,13 @@ def diagnosticar():
     }), 200
 
 
-# ------------------------------------------------------------
+
 #  GET /api/sintomas
-# ------------------------------------------------------------
+
 
 @diagnostico_bp.route('/sintomas', methods=['GET'])
 def listar_sintomas():
-    """
-    Retorna la lista completa de síntomas conocidos por el sistema experto.
-    Útil para poblar selectores o checkboxes en el frontend.
-
-    Response 200 (JSON):
-        {
-            "sintomas": ["pantalla_azul", "se_apaga_solo", ...],
-            "total": 15
-        }
-    """
+    
 
     try:
         sintomas = obtener_sintomas_conocidos()

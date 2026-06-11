@@ -1,0 +1,82 @@
+import os
+import time
+import requests
+import threading
+from services.prolog_service import obtener_diagnostico
+from services.historial_service import crear_registro
+
+def send_message(token, chat_id, text):
+    """Envía un mensaje de vuelta al usuario usando la API pura de Telegram"""
+    url = f"https://api.telegram.org/bot{token}/sendMessage"
+    payload = {
+        "chat_id": chat_id,
+        "text": text
+    }
+    try:
+        requests.post(url, json=payload)
+    except Exception as e:
+        print(f"Error al enviar mensaje a Telegram: {e}")
+
+def _polling_loop():
+    """Ciclo infinito en segundo plano para escuchar a Telegram"""
+    token = os.environ.get('TELEGRAM_BOT_TOKEN')
+    if not token or token == "tu_token_aqui_123456789":
+        print("[Telegram] Bot Token no configurado. Saliendo del polling.")
+        return
+        
+    print("[Telegram] Bot iniciado en segundo plano...")
+    offset = None 
+
+    while True:
+        try:
+            url = f"https://api.telegram.org/bot{token}/getUpdates"
+            params = {"timeout": 30}
+            if offset:
+                params["offset"] = offset
+
+            response = requests.get(url, params=params)
+            
+            if response.status_code == 200:
+                data = response.json()
+                
+                for item in data.get("result", []):
+                    offset = item["update_id"] + 1
+                    
+                    message = item.get("message", {})
+                    text = message.get("text")
+                    chat_id = message.get("chat", {}).get("id")
+                    
+                    if text and chat_id:
+                        if text.startswith("/start"):
+                            welcome = "¡Hola! Soy Doctor Byte . Envía tus síntomas separados por comas (ej. pantalla_azul, se_apaga_solo) y diagnosticaré tu PC."
+                            send_message(token, chat_id, welcome)
+                        else:
+                            # Convertir el texto del usuario a una lista de síntomas
+                            sintomas_lista = [s.strip().lower() for s in text.split(",")]
+                            
+                            # Consultar a Prolog
+                            resultado = obtener_diagnostico(sintomas_lista)
+                            
+                            if resultado:
+                                falla = resultado.get("falla", "Desconocida")
+                                recomendacion = resultado.get("recomendacion", "")
+                                
+                                # Guardar en el JSON del historial
+                                crear_registro(sintomas_lista, falla, recomendacion)
+                                
+                                respuesta = f"*Diagnóstico:* {falla}\n\n *Recomendación:* {recomendacion}"
+                            else:
+                                respuesta = "No pude encontrar un diagnóstico con esos síntomas. Intenta con otros o revisa la ortografía."
+                            
+                            send_message(token, chat_id, respuesta)
+                            
+        except Exception as e:
+            print(f"[Telegram] Error en el ciclo del bot: {e}")
+        
+        # Pausa para no saturar la API
+        time.sleep(1)
+
+def iniciar_bot_en_background():
+    """Lanza el ciclo de polling en un hilo separado (daemon) para no bloquear Flask."""
+    hilo = threading.Thread(target=_polling_loop, daemon=True)
+    hilo.start()

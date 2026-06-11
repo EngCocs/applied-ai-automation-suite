@@ -2,9 +2,12 @@
 
 :- use_module(library(lists)).
 
-% ------------------------------------------------------------
+:- dynamic sintoma/1.
+:- dynamic falla/2.
+:- dynamic recomendacion/2.
+
 %  HECHOS: Sintomas (15 sintomas comunes de PC)
-% ------------------------------------------------------------
+
 
 sintoma(pantalla_azul).
 sintoma(se_apaga_solo).
@@ -22,9 +25,9 @@ sintoma(sonido_no_funciona).
 sintoma(teclado_no_responde).
 sintoma(sistema_congela).
 
-% ------------------------------------------------------------
+
 %  HECHOS: Fallas diagnosticables (10 fallas)
-% ------------------------------------------------------------
+
 
 falla(fallo_ram,
     [pantalla_azul, reinicios_inesperados, sistema_congela, lentitud_extrema]).
@@ -56,9 +59,9 @@ falla(fallo_teclado,
 falla(fallo_placa_madre,
     [no_enciende, pantalla_sin_imagen, reinicios_inesperados, se_apaga_solo, pantalla_azul]).
 
-% ------------------------------------------------------------
+
 %  HECHOS: Recomendaciones (10 recomendaciones)
-% ------------------------------------------------------------
+
 
 recomendacion(fallo_ram,
     'Ejecute memtest86+ para verificar los modulos de RAM. Limpie los contactos con alcohol isopropilico y reinstale los modulos. Si el problema persiste, reemplace los modulos de RAM defectuosos.').
@@ -90,20 +93,18 @@ recomendacion(fallo_teclado,
 recomendacion(fallo_placa_madre,
     'Inspeccione visualmente la placa madre buscando capacitores hinchados o quemados. Revise el POST y los beep codes. Pruebe con componentes minimos (1 RAM, sin tarjeta video discreta). Consulte a un tecnico especializado para reparacion o reemplazo.').
 
-% ------------------------------------------------------------
+
 %  AUXILIAR: Verifica si todos los elementos de Lista1
-%            estan contenidos en Lista2
-% ------------------------------------------------------------
+
 
 subconjunto([], _).
 subconjunto([H|T], Lista) :-
     member(H, Lista),
     subconjunto(T, Lista).
 
-% ------------------------------------------------------------
+
 %  AUXILIAR: Cuenta cuantos sintomas de una falla coinciden
-%            con los sintomas del usuario
-% ------------------------------------------------------------
+
 
 contar_coincidencias([], _, 0).
 contar_coincidencias([H|T], SintomasUsuario, Cuenta) :-
@@ -114,10 +115,9 @@ contar_coincidencias([H|T], SintomasUsuario, Cuenta) :-
         contar_coincidencias(T, SintomasUsuario, Cuenta)
     ).
 
-% ------------------------------------------------------------
+
 %  AUXILIAR: Encuentra la falla con mas coincidencias
-%            usando la estrategia de mejor ajuste
-% ------------------------------------------------------------
+
 
 mejor_falla(SintomasUsuario, MejorFalla, MaxCoincidencias) :-
     findall(Coincidencias-Nombre,
@@ -128,14 +128,7 @@ mejor_falla(SintomasUsuario, MejorFalla, MaxCoincidencias) :-
     Pares \= [],
     max_member(MaxCoincidencias-MejorFalla, Pares).
 
-% ------------------------------------------------------------
-%  REGLA PRINCIPAL: diagnosticar(+SintomasUsuario, -Falla, -Recomendacion)
-%
-%  Estrategia:
-%  1. Busca si existe falla cuyos sintomas son subconjunto exacto.
-%  2. Si no, usa mejor ajuste (mayor numero de coincidencias).
-%  3. Fallback: falla con mensaje de error si no hay coincidencias.
-% ------------------------------------------------------------
+
 
 diagnosticar(SintomasUsuario, Falla, Recomendacion) :-
     falla(Falla, SintomasFalla),
@@ -151,10 +144,7 @@ diagnosticar(SintomasUsuario, Falla, Recomendacion) :-
 diagnosticar(_, sin_diagnostico,
     'No se encontro una falla especifica con los sintomas proporcionados. Por favor proporcione mas sintomas o consulte con un tecnico especializado.').
 
-% ------------------------------------------------------------
-%  UTILIDAD: Listar todos los diagnosticos posibles
-%            para un conjunto de sintomas
-% ------------------------------------------------------------
+
 
 todos_diagnosticos(SintomasUsuario, Resultados) :-
     findall(Falla-Recomendacion,
@@ -163,3 +153,8 @@ todos_diagnosticos(SintomasUsuario, Resultados) :-
          C > 0,
          recomendacion(Falla, Recomendacion)),
         Resultados).
+
+sintoma(bateria_no_carga).
+
+falla(bateria_desgastada, [bateria_no_carga,se_apaga_solo]).
+recomendacion(bateria_desgastada, 'Reemplace la bateria por una original y verifique el estado del cargador.').

@@ -1,1 +1,32 @@
-[]
+[
+    {
+        "id": "5d03a5af-d47d-47b0-a7fe-068cc71f468c",
+        "fecha": "2026-06-11T13:39:50.634295",
+        "sintomas": [
+            "pantalla_azul"
+        ],
+        "falla": "fallo_tarjeta_video",
+        "recomendacion": "Actualice o reinstale los drivers de video. Pruebe la tarjeta en otro slot PCIe. Verifique la alimentacion de la GPU. Si el problema persiste, la tarjeta puede requerir reemplazo.",
+        "estado": "Pendiente"
+    },
+    {
+        "id": "0f8ad485-e229-409b-a33f-4baa514c8423",
+        "fecha": "2026-06-11T13:40:05.584007",
+        "sintomas": [
+            "reinicios_inesperados"
+        ],
+        "falla": "sobrecalentamiento_cpu",
+        "recomendacion": "Limpie los ventiladores y disipadores de polvo con aire comprimido. Aplique pasta termica nueva en la CPU. Verifique que los ventiladores esten funcionando correctamente y mejore la ventilacion del gabinete.",
+        "estado": "Pendiente"
+    },
+    {
+        "id": "36286fae-44b0-4c7e-b104-3968c51fc76b",
+        "fecha": "2026-06-11T13:40:14.903421",
+        "sintomas": [
+            "sistema_congela"
+        ],
+        "falla": "infeccion_malware",
+        "recomendacion": "Ejecute un analisis completo con Malwarebytes y Windows Defender en modo seguro. Elimine los programas sospechosos. Considere un formateo si la infeccion es severa y persistente.",
+        "estado": "Pendiente"
+    }
+]
