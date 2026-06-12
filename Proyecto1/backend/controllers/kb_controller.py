@@ -1,7 +1,24 @@
 from flask import Blueprint, request, jsonify
-from services.prolog_service import agregar_sintoma, agregar_falla
+from services.prolog_service import (
+    agregar_sintoma,
+    agregar_falla,
+    eliminar_sintoma_kb,
+    eliminar_falla_kb,
+    editar_falla_kb,
+    obtener_fallas_conocidas,
+    editar_sintoma_kb,
+    obtener_todas_fallas_completas
+)
 
 kb_bp = Blueprint('kb', __name__)
+
+@kb_bp.route('/falla', methods=['GET'])
+def get_fallas():
+    # Ahora enviamos objetos completos con todos los datos
+    fallas = obtener_todas_fallas_completas()
+    if fallas is not None:
+        return jsonify({"fallas": fallas}), 200
+    return jsonify({"error": "No se pudieron obtener las fallas"}), 500
 
 @kb_bp.route('/sintoma', methods=['POST'])
 def post_sintoma():
@@ -32,4 +49,48 @@ def post_falla():
     resultado = agregar_falla(falla, sintomas, recomendacion)
     if resultado.get("success"):
         return jsonify(resultado), 201
+    return jsonify(resultado), 500
+@kb_bp.route('/sintoma/<nombre>', methods=['DELETE'])
+def delete_sintoma(nombre):
+    resultado = eliminar_sintoma_kb(nombre)
+    if resultado.get("success"):
+        return jsonify(resultado), 200
+    return jsonify(resultado), 500
+
+@kb_bp.route('/falla/<nombre>', methods=['DELETE'])
+def delete_falla(nombre):
+    resultado = eliminar_falla_kb(nombre)
+    if resultado.get("success"):
+        return jsonify(resultado), 200
+    return jsonify(resultado), 500
+
+@kb_bp.route('/falla/<nombre>', methods=['PUT'])
+def put_falla(nombre):
+    datos = request.get_json() or {}
+    nuevo_nombre = datos.get('nuevo_nombre', nombre) 
+    sintomas = datos.get('sintomas')
+    recomendacion = datos.get('recomendacion')
+    
+    if not sintomas or not recomendacion:
+        return jsonify({"error": "Faltan campos requeridos: sintomas, recomendacion"}), 400
+        
+    if not isinstance(sintomas, list):
+        return jsonify({"error": "El campo 'sintomas' debe ser una lista"}), 400
+        
+    # Enviar el nombre viejo y el nombre nuevo
+    resultado = editar_falla_kb(nombre, nuevo_nombre, sintomas, recomendacion)
+    if resultado.get("success"):
+        return jsonify(resultado), 200
+    return jsonify(resultado), 500
+
+@kb_bp.route('/sintoma/<nombre>', methods=['PUT'])
+def put_sintoma(nombre):
+    datos = request.get_json() or {}
+    nuevo_nombre = datos.get('nuevo_nombre')
+    if not nuevo_nombre:
+        return jsonify({"error": "Falta el nuevo nombre"}), 400
+        
+    resultado = editar_sintoma_kb(nombre, nuevo_nombre)
+    if resultado.get("success"):
+        return jsonify(resultado), 200
     return jsonify(resultado), 500

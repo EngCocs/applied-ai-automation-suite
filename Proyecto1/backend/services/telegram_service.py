@@ -46,25 +46,26 @@ def _polling_loop():
                     text = message.get("text")
                     chat_id = message.get("chat", {}).get("id")
                     
+                    # Extraer de forma segura el usuario de Telegram
+                    from_data = message.get("from", {})
+                    user = from_data.get("username") or from_data.get("first_name") or "UsuarioTelegram"
+                    
                     if text and chat_id:
                         if text.startswith("/start"):
                             welcome = "¡Hola! Soy Doctor Byte . Envía tus síntomas separados por comas (ej. pantalla_azul, se_apaga_solo) y diagnosticaré tu PC."
                             send_message(token, chat_id, welcome)
                         else:
-                            # Convertir el texto del usuario a una lista de síntomas
                             sintomas_lista = [s.strip().lower() for s in text.split(",")]
-                            
-                            # Consultar a Prolog
                             resultado = obtener_diagnostico(sintomas_lista)
                             
                             if resultado:
                                 falla = resultado.get("falla", "Desconocida")
                                 recomendacion = resultado.get("recomendacion", "")
                                 
-                                # Guardar en el JSON del historial
-                                crear_registro(sintomas_lista, falla, recomendacion)
+                                # Pasamos el usuario de Telegram capturado
+                                crear_registro(sintomas_lista, falla, recomendacion, usuario_telegram=user)
                                 
-                                respuesta = f"*Diagnóstico:* {falla}\n\n *Recomendación:* {recomendacion}"
+                                respuesta = f" *Diagnóstico:* {falla}\n\n *Recomendación:* {recomendacion}"
                             else:
                                 respuesta = "No pude encontrar un diagnóstico con esos síntomas. Intenta con otros o revisa la ortografía."
                             

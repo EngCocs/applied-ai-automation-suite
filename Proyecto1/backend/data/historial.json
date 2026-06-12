@@ -49,5 +49,148 @@
         "falla": "mala_alimentacion",
         "recomendacion": "Coma bien xd",
         "estado": "Pendiente"
+    },
+    {
+        "id": "a52fe644-ba36-48eb-b590-9e831010d15f",
+        "fecha": "2026-06-11T17:10:00.685490",
+        "usuario_telegram": "Engel",
+        "sintomas": [
+            "lentitud extrema"
+        ],
+        "falla": "infeccion_malware",
+        "recomendacion": "Ejecute un analisis completo con Malwarebytes y Windows Defender en modo seguro. Elimine los programas sospechosos. Considere un formateo si la infeccion es severa y persistente.",
+        "estado": "Pendiente"
+    },
+    {
+        "id": "be20a90c-f064-474a-ab58-46cd94555306",
+        "fecha": "2026-06-11T17:12:03.528444",
+        "usuario_telegram": "Engel",
+        "sintomas": [
+            "nft"
+        ],
+        "falla": "caida",
+        "recomendacion": "si funciona",
+        "estado": "Pendiente"
+    },
+    {
+        "id": "867b22ee-c099-4c2e-89b8-9a27e91fa196",
+        "fecha": "2026-06-11T17:12:26.468943",
+        "usuario_telegram": "Engel",
+        "sintomas": [
+            "caida"
+        ],
+        "falla": "sin_diagnostico",
+        "recomendacion": "No se encontro una falla especifica con los sintomas proporcionados. Por favor proporcione mas sintomas o consulte con un tecnico especializado.",
+        "estado": "Pendiente"
+    },
+    {
+        "id": "2e5f8397-a540-454f-9734-1deeb4b656dc",
+        "fecha": "2026-06-11T17:33:25.073237",
+        "usuario_telegram": "Engel",
+        "sintomas": [
+            "dolor de cabeza"
+        ],
+        "falla": "mala_alimentacion",
+        "recomendacion": "Coma bien , y tambien el ejercicios es importante",
+        "estado": "Pendiente"
+    },
+    {
+        "id": "79619db4-d851-4c2b-99e1-e45dec0050e1",
+        "fecha": "2026-06-11T18:12:33.625887",
+        "usuario_telegram": "Engel",
+        "sintomas": [
+            "camiones"
+        ],
+        "falla": "caminar",
+        "recomendacion": "funciono ?",
+        "estado": "Pendiente"
+    },
+    {
+        "id": "fe9f61a7-144e-4aa1-b8ce-bdbecd3647d3",
+        "fecha": "2026-06-11T18:16:52.416624",
+        "usuario_telegram": "Engel",
+        "sintomas": [
+            "camiones"
+        ],
+        "falla": "cantasrrr",
+        "recomendacion": "funciono ? , verficiacion pro",
+        "estado": "Pendiente"
+    },
+    {
+        "id": "c4ef1b86-c05c-4225-907d-c92c09696f99",
+        "fecha": "2026-06-11T18:21:46.807428",
+        "usuario_telegram": "Engel",
+        "sintomas": [
+            "llegada"
+        ],
+        "falla": "cantasrrr",
+        "recomendacion": "funciono ? , verficiacion pro",
+        "estado": "Pendiente"
+    },
+    {
+        "id": "52b9003d-6a65-4081-9a49-ee1019ee10ac",
+        "fecha": "2026-06-11T18:22:37.943198",
+        "usuario_telegram": "Engel",
+        "sintomas": [
+            "llegada"
+        ],
+        "falla": "cantasrrr",
+        "recomendacion": "funciono ? , verficiacion pro",
+        "estado": "Pendiente"
+    },
+    {
+        "id": "fdddb11d-71b0-4f91-aa5d-2b9352c31619",
+        "fecha": "2026-06-11T18:22:56.091937",
+        "usuario_telegram": "Engel",
+        "sintomas": [
+            "dolor de cabeza"
+        ],
+        "falla": "mala_alimentacion",
+        "recomendacion": "Coma bien , y tambien el ejercicios es importante",
+        "estado": "Pendiente"
+    },
+    {
+        "id": "df65043e-c058-49ae-b0be-78c87557cc75",
+        "fecha": "2026-06-11T18:23:14.656905",
+        "usuario_telegram": "Engel",
+        "sintomas": [
+            "fallo ram"
+        ],
+        "falla": "sin_diagnostico",
+        "recomendacion": "No se encontro una falla especifica con los sintomas proporcionados. Por favor proporcione mas sintomas o consulte con un tecnico especializado.",
+        "estado": "Pendiente"
+    },
+    {
+        "id": "3168fc18-8dc6-4b33-b754-f5c9dc1bcf5e",
+        "fecha": "2026-06-11T18:24:05.508374",
+        "usuario_telegram": "Engel",
+        "sintomas": [
+            "se apaga solo"
+        ],
+        "falla": "sobrecalentamiento_cpu",
+        "recomendacion": "Limpie los ventiladores y disipadores de polvo con aire comprimido. Aplique pasta termica nueva en la CPU. Verifique que los ventiladores esten funcionando correctamente y mejore la ventilacion del gabinete.",
+        "estado": "Pendiente"
+    },
+    {
+        "id": "4c54afa3-4780-4607-ad37-2d51d23eb3b9",
+        "fecha": "2026-06-11T18:25:26.653413",
+        "usuario_telegram": "Engel",
+        "sintomas": [
+            "fallo ram"
+        ],
+        "falla": "sin_diagnostico",
+        "recomendacion": "No se encontro una falla especifica con los sintomas proporcionados. Por favor proporcione mas sintomas o consulte con un tecnico especializado.",
+        "estado": "Pendiente"
+    },
+    {
+        "id": "6d5b4add-1551-4b22-bf57-2fb62c006378",
+        "fecha": "2026-06-11T18:25:47.256232",
+        "usuario_telegram": "Engel",
+        "sintomas": [
+            "errores disco"
+        ],
+        "falla": "fallo_disco_duro",
+        "recomendacion": "Ejecute CHKDSK /f /r desde CMD con privilegios de administrador. Realice una copia de seguridad inmediata. Considere reemplazar el disco duro si presenta sectores defectuosos persistentes.",
+        "estado": "Pendiente"
     }
 ]

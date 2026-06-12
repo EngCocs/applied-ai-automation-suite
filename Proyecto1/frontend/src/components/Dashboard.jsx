@@ -1,139 +1,123 @@
-// 3. src/components/Dashboard.jsx
 import React, { useState, useEffect } from 'react';
 import { api } from '../api';
+import { BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer } from 'recharts';
+
+const SINTOMAS_BASE = [
+    'pantalla_azul', 'se_apaga_solo', 'no_enciende', 'lentitud_extrema',
+    'ruido_ventilador', 'sobrecalentamiento', 'pantalla_sin_imagen',
+    'reinicios_inesperados', 'errores_disco', 'archivos_corrompidos',
+    'internet_lento', 'wifi_no_conecta', 'sonido_no_funciona',
+    'teclado_no_responde', 'sistema_congela'
+];
+
+const FALLAS_BASE = [
+    'fallo_ram', 'fallo_disco_duro', 'sobrecalentamiento_cpu',
+    'fuente_poder_defectuosa', 'fallo_tarjeta_video', 'infeccion_malware',
+    'fallo_adaptador_red', 'driver_audio_corrupto', 'fallo_teclado',
+    'fallo_placa_madre'
+];
 
 function Dashboard() {
-    const [activeTab, setActiveTab] = useState('diagnostico');
-    const [sintomasDisponibles, setSintomasDisponibles] = useState([]);
+    const [activeTab, setActiveTab] = useState('estadisticas');
     const [historialData, setHistorialData] = useState([]);
-    const [sintomasSeleccionados, setSintomasSeleccionados] = useState([]);
-    const [diagnosticoActual, setDiagnosticoActual] = useState(null);
+    const [sintomasDisponibles, setSintomasDisponibles] = useState([]);
+    const [fallasDisponibles, setFallasDisponibles] = useState([]);
     const [loading, setLoading] = useState(false);
 
-    // Estados de formularios KB
+    // Form states
     const [nuevoSintoma, setNuevoSintoma] = useState('');
     const [nombreFalla, setNombreFalla] = useState('');
     const [recomendacionFalla, setRecomendacionFalla] = useState('');
     const [sintomasFalla, setSintomasFalla] = useState([]);
+    const [isEditing, setIsEditing] = useState(false);
+    const [fallaOriginal, setFallaOriginal] = useState('');
 
-    // Notificaciones o mensajes de estado
-    const [mensaje, setMensaje] = useState({ texto: '', tipo: '' }); // tipo: 'success' | 'error'
+    // Toast Notification
+    const [mensaje, setMensaje] = useState({ texto: '', tipo: '' });
 
     const showMensaje = (texto, tipo = 'success') => {
         setMensaje({ texto, tipo });
         setTimeout(() => setMensaje({ texto: '', tipo: '' }), 4000);
     };
 
-    useEffect(() => {
-        const fetchData = async () => {
-            setLoading(true);
-            try {
-                if (activeTab === 'diagnostico' || activeTab === 'kb') {
-                    const data = await api('/sintomas');
-                    setSintomasDisponibles(data.sintomas || []);
-                }
-                if (activeTab === 'historial') {
-                    const data = await api('/historial');
-                    setHistorialData(data || []);
-                }
-            } catch (error) {
-                console.error("Error al cargar datos:", error);
-                showMensaje("Error de conexión con el servidor", "error");
-            } finally {
-                setLoading(false);
-            }
-        };
-        fetchData();
-    }, [activeTab]);
-
-    // Manejar diagnóstico
-    const handleDiagnosticar = async () => {
-        if (sintomasSeleccionados.length === 0) {
-            showMensaje("Por favor, seleccione al menos un síntoma", "error");
-            return;
-        }
+    const fetchData = async () => {
         setLoading(true);
         try {
-            const res = await api('/diagnosticar', {
-                method: 'POST',
-                body: { sintomas: sintomasSeleccionados }
-            });
-            if (res.error) {
-                showMensaje(res.error, "error");
-                setDiagnosticoActual(null);
-            } else {
-                setDiagnosticoActual(res);
-                showMensaje("Diagnóstico generado");
+            if (activeTab === 'estadisticas') {
+                const data = await api('/historial');
+                setHistorialData(data || []);
+            } else if (activeTab === 'kb') {
+                const sintomasData = await api('/sintomas');
+                setSintomasDisponibles(sintomasData.sintomas || []);
 
-                // Guardar automáticamente en el historial si es exitoso
-                try {
-                    await api('/historial', {
-                        method: 'POST',
-                        body: {
-                            sintomas: res.sintomas_evaluados,
-                            falla: res.falla,
-                            recomendacion: res.recomendacion
-                        }
-                    });
-                } catch (e) {
-                    console.error("No se pudo persistir en el historial:", e);
-                }
+                const fallasData = await api('/kb/falla');
+                setFallasDisponibles(fallasData.fallas || []);
             }
         } catch (error) {
-            console.error(error);
-            showMensaje("Error al procesar el diagnóstico", "error");
+            console.error("Error al cargar datos:", error);
+            showMensaje("Error de conexión con el servidor", "error");
         } finally {
             setLoading(false);
         }
     };
 
-    // Manejar selección de síntomas para el diagnóstico
-    const handleToggleSintoma = (sintoma) => {
-        if (sintomasSeleccionados.includes(sintoma)) {
-            setSintomasSeleccionados(sintomasSeleccionados.filter(s => s !== sintoma));
-        } else {
-            setSintomasSeleccionados([...sintomasSeleccionados, sintoma]);
+    useEffect(() => {
+        fetchData();
+    }, [activeTab]);
+
+    // Borrar síntoma KB
+    const handleEliminarSintoma = async (sintoma) => {
+        if (!window.confirm(`¿Seguro que deseas eliminar el síntoma "${sintoma.replace(/_/g, ' ')}"?`)) return;
+        try {
+            const res = await api(`/kb/sintoma/${sintoma}`, { method: 'DELETE' });
+            if (res.error) {
+                showMensaje(res.error, 'error');
+            } else {
+                showMensaje(res.message || "Síntoma eliminado");
+                fetchData();
+            }
+        } catch (error) {
+            showMensaje("Error al eliminar síntoma", "error");
         }
     };
 
-    // Resolver registro de historial
-    const handleResolverHistorial = async (id) => {
+    // Editar síntoma KB
+    const handleEditarSintoma = async (sintomaViejo) => {
+        const respuesta = window.prompt(`Ingrese el nuevo nombre para el síntoma "${sintomaViejo.replace(/_/g, ' ')}":`, sintomaViejo);
+        if (!respuesta || !respuesta.trim()) return;
         try {
-            const res = await api(`/historial/${id}`, {
+            const res = await api(`/kb/sintoma/${sintomaViejo}`, {
                 method: 'PUT',
-                body: { estado: 'Resuelto' }
+                body: { nuevo_nombre: respuesta.trim() }
             });
-            if (res.error) {
-                showMensaje(res.error, "error");
+            if (res.success) {
+                showMensaje(res.message);
+                fetchData();
             } else {
-                showMensaje("Registro marcado como Resuelto");
-                // Actualizar tabla local
-                setHistorialData(historialData.map(item => item.id === id ? { ...item, estado: 'Resuelto' } : item));
+                showMensaje(res.error || "Error al editar síntoma", "error");
             }
         } catch (error) {
-            showMensaje("Error al actualizar estado", "error");
+            showMensaje("Error en el servidor", "error");
         }
     };
 
-    // Eliminar registro de historial
-    const handleEliminarHistorial = async (id) => {
-        if (!window.confirm("¿Seguro que deseas eliminar este registro?")) return;
+    // Borrar falla KB
+    const handleEliminarFalla = async (falla) => {
+        if (!window.confirm(`¿Seguro que deseas eliminar la falla "${falla.replace(/_/g, ' ')}"?`)) return;
         try {
-            const res = await api(`/historial/${id}`, {
-                method: 'DELETE'
-            });
+            const res = await api(`/kb/falla/${falla}`, { method: 'DELETE' });
             if (res.error) {
-                showMensaje(res.error, "error");
+                showMensaje(res.error, 'error');
             } else {
-                showMensaje("Registro eliminado");
-                setHistorialData(historialData.filter(item => item.id !== id));
+                showMensaje(res.message || "Falla eliminada");
+                fetchData();
             }
         } catch (error) {
-            showMensaje("Error al eliminar registro", "error");
+            showMensaje("Error al eliminar falla", "error");
         }
     };
 
-    // Agregar nuevo síntoma a KB
+    // Crear Síntoma
     const handleCrearSintoma = async (e) => {
         e.preventDefault();
         if (!nuevoSintoma.trim()) return;
@@ -144,46 +128,66 @@ function Dashboard() {
             });
             if (res.success) {
                 showMensaje(res.message);
-                setSintomasDisponibles([...sintomasDisponibles, nuevoSintoma.trim().toLowerCase().replace(/ /g, '_')]);
                 setNuevoSintoma('');
+                fetchData();
             } else {
-                showMensaje(res.error || "Error al agregar síntoma", "error");
+                showMensaje(res.error || "Error al crear", "error");
             }
         } catch (error) {
             showMensaje("Error en el servidor", "error");
         }
     };
 
-    // Agregar nueva falla a KB
-    const handleCrearFalla = async (e) => {
+    // Guardar Falla (Crear o Editar)
+    const handleGuardarFalla = async (e) => {
         e.preventDefault();
         if (!nombreFalla.trim() || !recomendacionFalla.trim() || sintomasFalla.length === 0) {
             showMensaje("Complete todos los campos y seleccione al menos un síntoma", "error");
             return;
         }
+
+        const fallaKey = nombreFalla.trim().toLowerCase().replace(/ /g, '_');
+        const isEdit = isEditing || fallasDisponibles.some(item => item.falla === fallaKey);
+
         try {
-            const res = await api('/kb/falla', {
-                method: 'POST',
-                body: {
-                    falla: nombreFalla,
-                    sintomas: sintomasFalla,
-                    recomendacion: recomendacionFalla
-                }
-            });
+            let res;
+            if (isEdit) {
+                // Editar falla
+                res = await api(`/kb/falla/${fallaOriginal}`, {
+                    method: 'PUT',
+                    body: {
+                        nuevo_nombre: fallaKey,
+                        sintomas: sintomasFalla,
+                        recomendacion: recomendacionFalla
+                    }
+                });
+            } else {
+                // Crear falla
+                res = await api('/kb/falla', {
+                    method: 'POST',
+                    body: {
+                        falla: fallaKey,
+                        sintomas: sintomasFalla,
+                        recomendacion: recomendacionFalla
+                    }
+                });
+            }
+
             if (res.success) {
-                showMensaje(res.message);
+                showMensaje(res.message || "Falla guardada correctamente");
                 setNombreFalla('');
                 setRecomendacionFalla('');
                 setSintomasFalla([]);
+                setIsEditing(false);
+                fetchData();
             } else {
-                showMensaje(res.error || "Error al agregar falla", "error");
+                showMensaje(res.error || "Error al guardar la falla", "error");
             }
         } catch (error) {
             showMensaje("Error en el servidor", "error");
         }
     };
 
-    // Manejar selección de síntomas para agregar falla
     const handleToggleSintomaFalla = (sintoma) => {
         if (sintomasFalla.includes(sintoma)) {
             setSintomasFalla(sintomasFalla.filter(s => s !== sintoma));
@@ -192,7 +196,30 @@ function Dashboard() {
         }
     };
 
-    // Estilos reutilizables
+    const handlePrepararEdicion = (fallaObj) => {
+        setFallaOriginal(fallaObj.falla);
+        setNombreFalla(fallaObj.falla);
+        setRecomendacionFalla(fallaObj.recomendacion);
+        setSintomasFalla(fallaObj.sintomas || []);
+        setIsEditing(true);
+        showMensaje(`Preparado para editar la falla: ${fallaObj.falla.replace(/_/g, ' ')}`);
+    };
+
+    // Procesar estadísticas
+    const getChartData = () => {
+        const counts = {};
+        historialData.forEach(item => {
+            const f = item.falla || 'Desconocida';
+            counts[f] = (counts[f] || 0) + 1;
+        });
+        return Object.keys(counts).map(key => ({
+            name: key.replace(/_/g, ' '),
+            cantidad: counts[key]
+        }));
+    };
+
+    const chartData = getChartData();
+
     const styles = {
         dashboard: {
             maxWidth: '1200px',
@@ -238,24 +265,36 @@ function Dashboard() {
             boxShadow: '0 10px 15px -3px rgba(0, 0, 0, 0.3)',
             border: '1px solid #334155',
         },
+        sectionTitle: {
+            color: '#fff',
+            fontSize: '1.5rem',
+            marginBottom: '1.5rem',
+            borderBottom: '1px solid #334155',
+            paddingBottom: '0.5rem',
+        },
         grid: {
             display: 'grid',
-            gridTemplateColumns: 'repeat(auto-fill, minmax(220px, 1fr))',
+            gridTemplateColumns: 'repeat(auto-fill, minmax(280px, 1fr))',
             gap: '1rem',
             marginBottom: '2rem',
         },
-        checkboxLabel: {
+        kbItem: {
             display: 'flex',
+            justifyContent: 'space-between',
             alignItems: 'center',
-            gap: '0.75rem',
             padding: '0.75rem 1rem',
             backgroundColor: '#0f172a',
             borderRadius: '8px',
-            cursor: 'pointer',
             border: '1px solid #334155',
-            userSelect: 'none',
-            transition: 'all 0.15s',
         },
+        badge: (isBase) => ({
+            padding: '0.25rem 0.5rem',
+            borderRadius: '4px',
+            fontSize: '0.8rem',
+            fontWeight: 'bold',
+            backgroundColor: isBase ? '#475569' : '#0284c7',
+            color: '#fff',
+        }),
         button: {
             backgroundColor: '#38bdf8',
             color: '#0f172a',
@@ -267,17 +306,30 @@ function Dashboard() {
             cursor: 'pointer',
             transition: 'opacity 0.2s',
         },
-        resultCard: {
-            marginTop: '2rem',
-            padding: '1.5rem',
-            backgroundColor: '#0f172a',
-            borderRadius: '8px',
-            borderLeft: '4px solid #38bdf8',
+        deleteBtn: {
+            backgroundColor: '#ef4444',
+            color: '#fff',
+            border: 'none',
+            borderRadius: '4px',
+            padding: '0.3rem 0.6rem',
+            fontSize: '0.8rem',
+            cursor: 'pointer',
+            fontWeight: 'bold',
+        },
+        editBtn: {
+            backgroundColor: '#eab308',
+            color: '#000',
+            border: 'none',
+            borderRadius: '4px',
+            padding: '0.3rem 0.6rem',
+            fontSize: '0.8rem',
+            cursor: 'pointer',
+            fontWeight: 'bold',
         },
         table: {
             width: '100%',
             borderCollapse: 'collapse',
-            marginTop: '1rem',
+            marginTop: '1.5rem',
             textAlign: 'left',
         },
         th: {
@@ -292,7 +344,7 @@ function Dashboard() {
             fontSize: '0.95rem',
         },
         formGroup: {
-            marginBottom: '1.5rem',
+            marginBottom: '1.25rem',
             display: 'flex',
             flexDirection: 'column',
             gap: '0.5rem',
@@ -314,29 +366,9 @@ function Dashboard() {
             padding: '0.75rem',
             fontSize: '1rem',
             outline: 'none',
-            minHeight: '100px',
+            minHeight: '80px',
             resize: 'vertical',
         },
-        badge: (estado) => ({
-            display: 'inline-block',
-            padding: '0.25rem 0.5rem',
-            borderRadius: '4px',
-            fontSize: '0.8rem',
-            fontWeight: 'bold',
-            backgroundColor: estado === 'Resuelto' ? '#10b981' : '#f59e0b',
-            color: '#fff',
-        }),
-        actionBtn: (type) => ({
-            backgroundColor: type === 'resolve' ? '#10b981' : '#ef4444',
-            color: '#fff',
-            border: 'none',
-            borderRadius: '4px',
-            padding: '0.4rem 0.8rem',
-            fontSize: '0.85rem',
-            cursor: 'pointer',
-            marginRight: '0.5rem',
-            fontWeight: '600',
-        }),
         toast: {
             position: 'fixed',
             bottom: '2rem',
@@ -354,23 +386,17 @@ function Dashboard() {
     return (
         <div style={styles.dashboard}>
             <header style={styles.header}>
-                <h1 style={styles.title}> Doctor Byte</h1>
-                <p style={styles.subtitle}>Sistema Experto de Diagnóstico para PC</p>
+                <h1 style={styles.title}>💻 Panel Doctor Byte</h1>
+                <p style={styles.subtitle}>Administración del Sistema Experto de Diagnóstico</p>
             </header>
 
             {/* Tabs */}
             <div style={styles.tabs}>
                 <button
-                    style={styles.tabButton(activeTab === 'diagnostico')}
-                    onClick={() => setActiveTab('diagnostico')}
+                    style={styles.tabButton(activeTab === 'estadisticas')}
+                    onClick={() => setActiveTab('estadisticas')}
                 >
-                    Diagnóstico
-                </button>
-                <button
-                    style={styles.tabButton(activeTab === 'historial')}
-                    onClick={() => setActiveTab('historial')}
-                >
-                    Historial
+                    Estadísticas & Historial
                 </button>
                 <button
                     style={styles.tabButton(activeTab === 'kb')}
@@ -380,122 +406,112 @@ function Dashboard() {
                 </button>
             </div>
 
-            {/* Toast Notification */}
+            {/* Toast */}
             <div style={styles.toast}>
                 {mensaje.texto}
             </div>
 
-            {/* Main Container */}
             <div style={styles.container}>
-                {loading && <div style={{ color: '#38bdf8', marginBottom: '1rem', fontWeight: 'bold' }}>Cargando...</div>}
+                {loading && <div style={{ color: '#38bdf8', marginBottom: '1rem', fontWeight: 'bold' }}>Procesando...</div>}
 
-                {/* Tab 1: Diagnostico */}
-                {activeTab === 'diagnostico' && (
+                {/* Tab 1: Estadisticas */}
+                {activeTab === 'estadisticas' && (
                     <div>
-                        <h2 style={{ color: '#fff', marginBottom: '1.5rem', fontSize: '1.5rem' }}>Seleccione los síntomas observados:</h2>
-                        <div style={styles.grid}>
-                            {sintomasDisponibles.map((sintoma) => (
-                                <label key={sintoma} style={styles.checkboxLabel}>
-                                    <input
-                                        type="checkbox"
-                                        checked={sintomasSeleccionados.includes(sintoma)}
-                                        onChange={() => handleToggleSintoma(sintoma)}
-                                        style={{ cursor: 'pointer', transform: 'scale(1.2)' }}
-                                    />
-                                    <span style={{ color: '#e2e8f0', textTransform: 'capitalize' }}>
-                                        {sintoma.replace(/_/g, ' ')}
-                                    </span>
-                                </label>
-                            ))}
-                        </div>
-
-                        <button style={styles.button} onClick={handleDiagnosticar} disabled={loading}>
-                            Obtener Diagnóstico
-                        </button>
-
-                        {diagnosticoActual && (
-                            <div style={styles.resultCard}>
-                                <h3 style={{ color: '#38bdf8', marginTop: 0, marginBottom: '0.75rem', fontSize: '1.25rem' }}>
-                                    Falla Detectada: <span style={{ textTransform: 'capitalize', color: '#fff' }}>{diagnosticoActual.falla.replace(/_/g, ' ')}</span>
-                                </h3>
-                                <p style={{ color: '#94a3b8', margin: '0 0 0.5rem 0' }}>
-                                    <strong>Recomendación:</strong>
-                                </p>
-                                <p style={{ color: '#f8fafc', margin: 0, lineHeight: '1.6' }}>
-                                    {diagnosticoActual.recomendacion}
-                                </p>
-                            </div>
-                        )}
-                    </div>
-                )}
-
-                {/* Tab 2: Historial */}
-                {activeTab === 'historial' && (
-                    <div style={{ overflowX: 'auto' }}>
-                        <h2 style={{ color: '#fff', marginBottom: '1.5rem', fontSize: '1.5rem' }}>Registro de Diagnósticos Anteriores</h2>
+                        <h2 style={styles.sectionTitle}>Frecuencia de Fallas Diagnosticadas</h2>
                         {historialData.length === 0 ? (
-                            <p style={{ color: '#94a3b8' }}>No hay registros en el historial.</p>
+                            <p style={{ color: '#94a3b8' }}>No hay registros de diagnósticos para mostrar estadísticas.</p>
                         ) : (
-                            <table style={styles.table}>
-                                <thead>
-                                    <tr>
-                                        <th style={styles.th}>Fecha</th>
-                                        <th style={styles.th}>Síntomas</th>
-                                        <th style={styles.th}>Falla</th>
-                                        <th style={styles.th}>Estado</th>
-                                        <th style={styles.th}>Acciones</th>
-                                    </tr>
-                                </thead>
-                                <tbody>
-                                    {historialData.map((item) => (
-                                        <tr key={item.id}>
-                                            <td style={styles.td}>
-                                                {new Date(item.fecha).toLocaleString()}
-                                            </td>
-                                            <td style={styles.td}>
-                                                {item.sintomas.map(s => s.replace(/_/g, ' ')).join(', ')}
-                                            </td>
-                                            <td style={{ ...styles.td, textTransform: 'capitalize' }}>
-                                                {item.falla.replace(/_/g, ' ')}
-                                            </td>
-                                            <td style={styles.td}>
-                                                <span style={styles.badge(item.estado)}>{item.estado}</span>
-                                            </td>
-                                            <td style={styles.td}>
-                                                {item.estado !== 'Resuelto' && (
-                                                    <button
-                                                        style={styles.actionBtn('resolve')}
-                                                        onClick={() => handleResolverHistorial(item.id)}
-                                                    >
-                                                        Resolver
-                                                    </button>
-                                                )}
-                                                <button
-                                                    style={styles.actionBtn('delete')}
-                                                    onClick={() => handleEliminarHistorial(item.id)}
-                                                >
-                                                    Eliminar
-                                                </button>
-                                            </td>
-                                        </tr>
-                                    ))}
-                                </tbody>
-                            </table>
+                            <>
+                                <div style={{ backgroundColor: '#0f172a', padding: '1.5rem', borderRadius: '8px', marginBottom: '2rem' }}>
+                                    <ResponsiveContainer width="100%" height={300}>
+                                        <BarChart data={chartData}>
+                                            <XAxis dataKey="name" stroke="#94a3b8" fontSize={12} tickLine={false} />
+                                            <YAxis stroke="#94a3b8" fontSize={12} tickLine={false} />
+                                            <Tooltip cursor={{ fill: '#1e293b' }} />
+                                            <Bar dataKey="cantidad" fill="#38bdf8" radius={[4, 4, 0, 0]} />
+                                        </BarChart>
+                                    </ResponsiveContainer>
+                                </div>
+
+                                <h2 style={styles.sectionTitle}>Historial de Diagnósticos</h2>
+                                <div style={{ overflowX: 'auto' }}>
+                                    <table style={styles.table}>
+                                        <thead>
+                                            <tr>
+                                                <th style={styles.th}>Usuario Telegram</th>
+                                                <th style={styles.th}>Fecha</th>
+                                                <th style={styles.th}>Síntomas</th>
+                                                <th style={styles.th}>Falla</th>
+                                                <th style={styles.th}>Estado</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody>
+                                            {historialData.map((item) => (
+                                                <tr key={item.id}>
+                                                    <td style={styles.td}>{item.usuario_telegram || 'Web_Admin'}</td>
+                                                    <td style={styles.td}>{new Date(item.fecha).toLocaleString()}</td>
+                                                    <td style={styles.td}>
+                                                        {item.sintomas.map(s => s.replace(/_/g, ' ')).join(', ')}
+                                                    </td>
+                                                    <td style={{ ...styles.td, textTransform: 'capitalize' }}>
+                                                        {item.falla.replace(/_/g, ' ')}
+                                                    </td>
+                                                    <td style={styles.td}>
+                                                        <span style={{
+                                                            padding: '0.25rem 0.5rem',
+                                                            borderRadius: '4px',
+                                                            fontSize: '0.8rem',
+                                                            fontWeight: 'bold',
+                                                            backgroundColor: item.estado === 'Resuelto' ? '#10b981' : '#f59e0b',
+                                                            color: '#fff'
+                                                        }}>
+                                                            {item.estado}
+                                                        </span>
+                                                    </td>
+                                                </tr>
+                                            ))}
+                                        </tbody>
+                                    </table>
+                                </div>
+                            </>
                         )}
                     </div>
                 )}
 
-                {/* Tab 3: KB (Base de Conocimiento) */}
+                {/* Tab 2: KB */}
                 {activeTab === 'kb' && (
                     <div>
-                        <h2 style={{ color: '#fff', marginBottom: '2rem', fontSize: '1.5rem' }}>Administrar Base de Conocimiento</h2>
+                        {/* Gestión de Síntomas */}
+                        <h2 style={styles.sectionTitle}>Gestionar Síntomas</h2>
+                        <div style={styles.grid}>
+                            {sintomasDisponibles.map((s) => {
+                                const isBase = SINTOMAS_BASE.includes(s);
+                                return (
+                                    <div key={s} style={styles.kbItem}>
+                                        <span style={{ color: '#e2e8f0', textTransform: 'capitalize' }}>{s.replace(/_/g, ' ')}</span>
+                                        <div style={{ display: 'flex', gap: '0.5rem' }}>
+                                            {!isBase && (
+                                                <button style={styles.editBtn} onClick={() => handleEditarSintoma(s)}>
+                                                    Editar
+                                                </button>
+                                            )}
+                                            {isBase ? (
+                                                <span style={styles.badge(true)}>🔒 Base</span>
+                                            ) : (
+                                                <button style={styles.deleteBtn} onClick={() => handleEliminarSintoma(s)}>
+                                                    Eliminar
+                                                </button>
+                                            )}
+                                        </div>
+                                    </div>
+                                );
+                            })}
+                        </div>
 
-                        {/* Formulario 1: Nuevo Sintoma */}
-                        <div style={{ marginBottom: '3rem', borderBottom: '1px solid #334155', paddingBottom: '2rem' }}>
-                            <h3 style={{ color: '#38bdf8', marginBottom: '1rem', fontSize: '1.25rem' }}>Agregar Nuevo Síntoma</h3>
+                        <div style={{ marginBottom: '3rem', backgroundColor: '#0f172a', padding: '1.5rem', borderRadius: '8px' }}>
+                            <h3 style={{ color: '#38bdf8', marginTop: 0, marginBottom: '1rem' }}>Crear Nuevo Síntoma</h3>
                             <form onSubmit={handleCrearSintoma} style={{ display: 'flex', gap: '1rem', alignItems: 'flex-end' }}>
                                 <div style={{ ...styles.formGroup, flex: 1, marginBottom: 0 }}>
-                                    <label style={{ color: '#94a3b8', fontSize: '0.9rem' }}>Nombre del Síntoma</label>
                                     <input
                                         type="text"
                                         value={nuevoSintoma}
@@ -505,16 +521,77 @@ function Dashboard() {
                                         required
                                     />
                                 </div>
-                                <button type="submit" style={{ ...styles.button, height: '45px' }}>
-                                    ➕ Agregar
+                                <button type="submit" style={{ ...styles.button, height: '46px' }}>
+                                    Crear Síntoma
                                 </button>
                             </form>
                         </div>
 
-                        {/* Formulario 2: Nueva Falla */}
-                        <div>
-                            <h3 style={{ color: '#38bdf8', marginBottom: '1rem', fontSize: '1.25rem' }}>Agregar Nueva Falla</h3>
-                            <form onSubmit={handleCrearFalla}>
+                        {/* Gestión de Fallas */}
+                        <h2 style={styles.sectionTitle}>Gestionar Fallas</h2>
+                        <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem', marginBottom: '2rem' }}>
+                            {fallasDisponibles.map((fallaObj) => {
+                                const isBase = FALLAS_BASE.includes(fallaObj.falla);
+                                return (
+                                    <div key={fallaObj.falla} style={{
+                                        backgroundColor: '#0f172a',
+                                        padding: '1.5rem',
+                                        borderRadius: '8px',
+                                        border: '1px solid #334155',
+                                        display: 'flex',
+                                        flexDirection: 'column',
+                                        gap: '0.75rem'
+                                    }}>
+                                        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                                            <h3 style={{ color: '#38bdf8', margin: 0, textTransform: 'capitalize', fontSize: '1.2rem' }}>
+                                                {fallaObj.falla.replace(/_/g, ' ')}
+                                            </h3>
+                                            <div style={{ display: 'flex', gap: '0.5rem' }}>
+                                                {!isBase && (
+                                                    <button style={styles.editBtn} onClick={() => handlePrepararEdicion(fallaObj)}>
+                                                        Editar
+                                                    </button>
+                                                )}
+                                                {isBase ? (
+                                                    <span style={styles.badge(true)}>🔒 Base</span>
+                                                ) : (
+                                                    <button style={styles.deleteBtn} onClick={() => handleEliminarFalla(fallaObj.falla)}>
+                                                        Eliminar
+                                                    </button>
+                                                )}
+                                            </div>
+                                        </div>
+
+                                        {/* Síntomas badges */}
+                                        <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.5rem' }}>
+                                            {fallaObj.sintomas && fallaObj.sintomas.map(s => (
+                                                <span key={s} style={{
+                                                    backgroundColor: '#1e293b',
+                                                    color: '#94a3b8',
+                                                    padding: '0.2rem 0.5rem',
+                                                    borderRadius: '4px',
+                                                    fontSize: '0.75rem',
+                                                    textTransform: 'capitalize'
+                                                }}>
+                                                    {s.replace(/_/g, ' ')}
+                                                </span>
+                                            ))}
+                                        </div>
+
+                                        {/* Recomendación */}
+                                        <p style={{ color: '#e2e8f0', margin: 0, fontSize: '0.9rem', lineHeight: '1.5' }}>
+                                            <strong>Recomendación:</strong> {fallaObj.recomendacion}
+                                        </p>
+                                    </div>
+                                );
+                            })}
+                        </div>
+
+                        <div style={{ backgroundColor: '#0f172a', padding: '1.5rem', borderRadius: '8px' }}>
+                            <h3 style={{ color: '#38bdf8', marginTop: 0, marginBottom: '1rem' }}>
+                                {isEditing ? `Editar Falla: ${nombreFalla.replace(/_/g, ' ')}` : 'Crear Nueva Falla'}
+                            </h3>
+                            <form onSubmit={handleGuardarFalla}>
                                 <div style={styles.formGroup}>
                                     <label style={{ color: '#94a3b8', fontSize: '0.9rem' }}>Nombre de la Falla</label>
                                     <input
@@ -528,7 +605,7 @@ function Dashboard() {
                                 </div>
 
                                 <div style={styles.formGroup}>
-                                    <label style={{ color: '#94a3b8', fontSize: '0.9rem' }}>Recomendación técnica</label>
+                                    <label style={{ color: '#94a3b8', fontSize: '0.9rem' }}>Recomendación Técnica</label>
                                     <textarea
                                         value={recomendacionFalla}
                                         onChange={(e) => setRecomendacionFalla(e.target.value)}
@@ -542,16 +619,25 @@ function Dashboard() {
                                     <label style={{ color: '#94a3b8', fontSize: '0.9rem', marginBottom: '0.5rem' }}>
                                         Seleccione los síntomas asociados a esta falla:
                                     </label>
-                                    <div style={styles.grid}>
+                                    <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(200px, 1fr))', gap: '0.75rem' }}>
                                         {sintomasDisponibles.map((sintoma) => (
-                                            <label key={`falla-${sintoma}`} style={styles.checkboxLabel}>
+                                            <label key={`falla-form-${sintoma}`} style={{
+                                                display: 'flex',
+                                                alignItems: 'center',
+                                                gap: '0.5rem',
+                                                padding: '0.5rem',
+                                                backgroundColor: '#1e293b',
+                                                borderRadius: '6px',
+                                                cursor: 'pointer',
+                                                userSelect: 'none'
+                                            }}>
                                                 <input
                                                     type="checkbox"
                                                     checked={sintomasFalla.includes(sintoma)}
                                                     onChange={() => handleToggleSintomaFalla(sintoma)}
-                                                    style={{ cursor: 'pointer', transform: 'scale(1.2)' }}
+                                                    style={{ cursor: 'pointer' }}
                                                 />
-                                                <span style={{ color: '#e2e8f0', textTransform: 'capitalize' }}>
+                                                <span style={{ color: '#e2e8f0', textTransform: 'capitalize', fontSize: '0.85rem' }}>
                                                     {sintoma.replace(/_/g, ' ')}
                                                 </span>
                                             </label>
@@ -559,9 +645,25 @@ function Dashboard() {
                                     </div>
                                 </div>
 
-                                <button type="submit" style={styles.button}>
-                                    Guardar Falla
-                                </button>
+                                <div style={{ display: 'flex', gap: '1rem', marginTop: '1.5rem' }}>
+                                    <button type="submit" style={styles.button}>
+                                        {isEditing ? 'Guardar Cambios' : 'Crear Falla'}
+                                    </button>
+                                    {isEditing && (
+                                        <button
+                                            type="button"
+                                            style={{ ...styles.button, backgroundColor: '#475569', color: '#fff' }}
+                                            onClick={() => {
+                                                setIsEditing(false);
+                                                setNombreFalla('');
+                                                setRecomendacionFalla('');
+                                                setSintomasFalla([]);
+                                            }}
+                                        >
+                                            Cancelar
+                                        </button>
+                                    )}
+                                </div>
                             </form>
                         </div>
                     </div>

@@ -222,3 +222,114 @@ def agregar_falla(nombre_falla, lista_sintomas, texto_recomendacion):
     except Exception as e:
         return {"success": False, "error": str(e)}
 
+def eliminar_sintoma_kb(sintoma_nombre):
+    """Elimina un síntoma de la memoria de Prolog y del archivo físico .pl"""
+    sintoma_limpio = str(sintoma_nombre).strip().lower().replace(' ', '_')
+    try:
+        _prolog.retractall(f"sintoma({sintoma_limpio})")
+        
+        with open(_KB_PATH, 'r', encoding='utf-8') as f:
+            lineas = f.readlines()
+            
+        nuevas_lineas = [l for l in lineas if not l.strip().startswith(f"sintoma({sintoma_limpio}).")]
+        
+        with open(_KB_PATH, 'w', encoding='utf-8') as f:
+            f.writelines(nuevas_lineas)
+            
+        return {"success": True, "message": f"Síntoma '{sintoma_limpio}' eliminado correctamente"}
+    except Exception as e:
+        return {"success": False, "error": str(e)}
+
+
+def eliminar_falla_kb(falla_nombre):
+    """Elimina una falla y su recomendación de la memoria de Prolog y del archivo físico .pl"""
+    falla_limpia = str(falla_nombre).strip().lower().replace(' ', '_')
+    try:
+        _prolog.retractall(f"falla({falla_limpia}, _)")
+        _prolog.retractall(f"recomendacion({falla_limpia}, _)")
+        
+        with open(_KB_PATH, 'r', encoding='utf-8') as f:
+            lineas = f.readlines()
+            
+        nuevas_lineas = [
+            l for l in lineas 
+            if not l.strip().startswith(f"falla({falla_limpia},") 
+            and not l.strip().startswith(f"recomendacion({falla_limpia},")
+        ]
+        
+        with open(_KB_PATH, 'w', encoding='utf-8') as f:
+            f.writelines(nuevas_lineas)
+            
+        return {"success": True, "message": f"Falla '{falla_limpia}' eliminada correctamente"}
+    except Exception as e:
+        return {"success": False, "error": str(e)}
+
+
+def editar_falla_kb(nombre_viejo, nombre_nuevo, nuevos_sintomas, nueva_recomendacion):
+    """Edita una falla eliminando su registro anterior y añadiendo el actualizado (Soporta renombre)"""
+    res_eliminar = eliminar_falla_kb(nombre_viejo)
+    if not res_eliminar["success"]:
+        return res_eliminar
+    return agregar_falla(nombre_nuevo, nuevos_sintomas, nueva_recomendacion)
+
+def obtener_todas_fallas_completas():
+    """Retorna lista de diccionarios con falla, síntomas y recomendación para el frontend."""
+    try:
+        fallas_raw = list(_prolog.query("falla(Nombre, Sintomas)"))
+        resultados = []
+        for f in fallas_raw:
+            nombre = _decodificar_completo(f['Nombre'])
+            
+            # Decodificar lista de síntomas
+            sintomas_list = f['Sintomas']
+            sintomas = [_decodificar_completo(s) for s in sintomas_list] if isinstance(sintomas_list, list) else []
+            
+            # Obtener recomendación asociada
+            recom_raw = list(_prolog.query(f"recomendacion({nombre}, R)"))
+            recomendacion = _decodificar_completo(recom_raw[0]['R']) if recom_raw else ""
+            
+            resultados.append({
+                "falla": nombre,
+                "sintomas": sintomas,
+                "recomendacion": recomendacion
+            })
+        return resultados
+    except Exception as e:
+        print(f"[Doctor Byte] Error al obtener fallas completas: {e}")
+        return None
+
+def editar_sintoma_kb(viejo_nombre, nuevo_nombre):
+    """Edita el síntoma y actualiza en cascada todas las fallas que lo contenían."""
+    viejo_limpio = str(viejo_nombre).strip().lower().replace(' ', '_')
+    nuevo_limpio = str(nuevo_nombre).strip().lower().replace(' ', '_')
+    try:
+        # Actualizar el síntoma en memoria
+        _prolog.retractall(f"sintoma({viejo_limpio})")
+        _prolog.assertz(f"sintoma({nuevo_limpio})")
+        
+        #  Actualizar la línea del síntoma en el archivo .pl
+        with open(_KB_PATH, 'r', encoding='utf-8') as f:
+            lineas = f.readlines()
+            
+        nuevas_lineas = []
+        for l in lineas:
+            if l.strip() == f"sintoma({viejo_limpio}).":
+                nuevas_lineas.append(f"sintoma({nuevo_limpio}).\n")
+            else:
+                nuevas_lineas.append(l)
+                
+        with open(_KB_PATH, 'w', encoding='utf-8') as f:
+            f.writelines(nuevas_lineas)
+            
+        
+        fallas = obtener_todas_fallas_completas()
+        for f in fallas:
+            if viejo_limpio in f['sintomas']:
+                # Reemplazar el síntoma viejo por el nuevo en la lista
+                sintomas_actualizados = [nuevo_limpio if s == viejo_limpio else s for s in f['sintomas']]
+                # Guardar la falla con su nueva lista de síntomas
+                editar_falla_kb(f['falla'], f['falla'], sintomas_actualizados, f['recomendacion'])
+                
+        return {"success": True, "message": f"Síntoma actualizado a '{nuevo_limpio}'"}
+    except Exception as e:
+        return {"success": False, "error": str(e)}

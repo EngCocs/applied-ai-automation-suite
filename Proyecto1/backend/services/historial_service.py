@@ -24,11 +24,12 @@ def _escribir_archivo(datos):
     with open(HISTORIAL_PATH, 'w', encoding='utf-8') as f:
         json.dump(datos, f, indent=4, ensure_ascii=False)
 
-def crear_registro(sintomas, falla, recomendacion):
+def crear_registro(sintomas, falla, recomendacion, usuario_telegram="Web_Admin"):
     registros = _leer_archivo()
     nuevo_registro = {
         "id": str(uuid.uuid4()),
         "fecha": datetime.datetime.now().isoformat(),
+        "usuario_telegram": usuario_telegram,
         "sintomas": sintomas,
         "falla": falla,
         "recomendacion": recomendacion,

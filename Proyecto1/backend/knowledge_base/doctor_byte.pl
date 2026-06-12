@@ -165,5 +165,19 @@ recomendacion(bateria_desgastada, 'Reemplace la bateria por una original y verif
 
 sintoma(dolor_de_cabeza).
 
+
+
+
+
 falla(mala_alimentacion, [dolor_de_cabeza]).
-recomendacion(mala_alimentacion, 'Coma bien xd').
+recomendacion(mala_alimentacion, 'Coma bien , y tambien el ejercicios es importante').
+
+
+
+
+
+
+
+
+falla(cantasrrr, [llegada,dolor_de_cabeza]).
+recomendacion(cantasrrr, 'funciono ? , verficiacion pro').
