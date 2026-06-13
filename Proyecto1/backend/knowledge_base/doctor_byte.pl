@@ -5,10 +5,14 @@
 :- dynamic sintoma/1.
 :- dynamic falla/2.
 :- dynamic recomendacion/2.
+:- dynamic regla_usuario/3.
 
 :- discontiguous sintoma/1.
 :- discontiguous falla/2.
 :- discontiguous recomendacion/2.
+:- discontiguous regla_usuario/3.
+
+regla_usuario(dummy_regla, [], 'No recomendacion').
 
 %  HECHOS: Sintomas (15 sintomas comunes de PC)
 
@@ -133,6 +137,44 @@ mejor_falla(SintomasUsuario, MejorFalla, MaxCoincidencias) :-
     max_member(MaxCoincidencias-MejorFalla, Pares).
 
 
+% ------------------------------------------------------------
+%  REGLAS DE INFERENCIA AUXILIARES 
+% ------------------------------------------------------------
+
+% R1: Verificar si un síntoma está registrado
+es_sintoma_valido(S) :- sintoma(S).
+
+% R2: Verificar si una falla está registrada
+es_falla_valida(F) :- falla(F, _).
+
+% R3: Consultar los síntomas asociados a una falla
+falla_sintomas(Falla, Sintomas) :- falla(Falla, Sintomas).
+
+% R4: Determinar si una falla es crítica (tiene 4 o más síntomas asociados)
+falla_critica(Falla) :- 
+    falla(Falla, Sintomas), 
+    length(Sintomas, Len), 
+    Len >= 4.
+
+% R5: Obtener la cantidad de síntomas de una falla
+sintomas_de_falla_cant(Falla, Cantidad) :- 
+    falla(Falla, Sintomas), 
+    length(Sintomas, Cantidad).
+
+% R6: Diagnósticos alternativos (que coinciden en al menos un síntoma)
+diagnostico_alternativo(SintomasUsuario, Falla, Recomendacion) :-
+    todos_diagnosticos(SintomasUsuario, Resultados),
+    member(Falla-Recomendacion, Resultados).
+
+% ------------------------------------------------------------
+%  REGLA PRINCIPAL: diagnosticar(+SintomasUsuario, -Falla, -Recomendacion)
+% ------------------------------------------------------------
+
+diagnosticar(SintomasUsuario, Falla, Recomendacion) :-
+    regla_usuario(Falla, SintomasFalla, Recomendacion),
+    subconjunto(SintomasFalla, SintomasUsuario),
+    Falla \= dummy_regla,
+    !.
 
 diagnosticar(SintomasUsuario, Falla, Recomendacion) :-
     falla(Falla, SintomasFalla),
@@ -147,6 +189,7 @@ diagnosticar(SintomasUsuario, Falla, Recomendacion) :-
 
 diagnosticar(_, sin_diagnostico,
     'No se encontro una falla especifica con los sintomas proporcionados. Por favor proporcione mas sintomas o consulte con un tecnico especializado.').
+
 
 
 
@@ -179,5 +222,16 @@ recomendacion(mala_alimentacion, 'Coma bien , y tambien el ejercicios es importa
 
 
 
-falla(cantasrrr, [llegada,dolor_de_cabeza]).
-recomendacion(cantasrrr, 'funciono ? , verficiacion pro').
+
+sintoma(coldplay_v2).
+
+
+
+
+
+falla(sindrome_de_sparks, [coldplay_v2]).
+recomendacion(sindrome_de_sparks, 'Se recomienda tocar 1 hora la guitarra :)').
+
+
+
+regla_usuario(regla_test, [coldplay_v2,dolor_de_cabeza], 'FUNCIONO EL CORTE').

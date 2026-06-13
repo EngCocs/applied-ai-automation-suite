@@ -1,0 +1,7 @@
+{
+    "bot_activo": true,
+    "token": "8740904779:AAG1B3AVTo8yDQqC5cK_D_HKsiSvQIBUOwg",
+    "chat_id": "-5310194923",
+    "mensaje_bienvenida": "¡Hola! Soy Doctor Byte . Envía tus síntomas separados por comas (ej. pantalla_azul, se_apaga_solo) y diagnosticaré tu PC.",
+    "mensaje_fallo": "No pude encontrar un diagnóstico con esos síntomas. Intenta con otros o revisa la ortografía."
+}

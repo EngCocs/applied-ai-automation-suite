@@ -30,9 +30,11 @@ def create_app(config_name=None):
     from controllers.diagnostico_controller import diagnostico_bp
     from controllers.historial_controller import historial_bp
     from controllers.kb_controller import kb_bp
+    from controllers.config_controller import config_bp
     app.register_blueprint(diagnostico_bp, url_prefix='/api')
     app.register_blueprint(historial_bp, url_prefix='/api')
     app.register_blueprint(kb_bp, url_prefix='/api/kb')
+    app.register_blueprint(config_bp, url_prefix='/api')
 
     return app
 

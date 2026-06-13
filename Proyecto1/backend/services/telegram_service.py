@@ -1,9 +1,34 @@
 import os
 import time
+import json
 import requests
 import threading
 from services.prolog_service import obtener_diagnostico
 from services.historial_service import crear_registro
+
+BASE_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+CONFIG_PATH = os.path.join(BASE_DIR, 'data', 'config.json')
+
+def _obtener_config_dinamica():
+    default_config = {
+        "bot_activo": True,
+        "token": os.environ.get('TELEGRAM_BOT_TOKEN', ''),
+        "chat_id": os.environ.get('TELEGRAM_CHAT_ID', ''),
+        "mensaje_bienvenida": "¡Hola! Soy Doctor Byte . Envía tus síntomas separados por comas (ej. pantalla_azul, se_apaga_solo) y diagnosticaré tu PC.",
+        "mensaje_fallo": "No pude encontrar un diagnóstico con esos síntomas. Intenta con otros o revisa la ortografía."
+    }
+    if not os.path.exists(CONFIG_PATH):
+        return default_config
+    try:
+        with open(CONFIG_PATH, 'r', encoding='utf-8') as f:
+            data = json.load(f)
+            # Asegurar fallback para llaves faltantes
+            for k, v in default_config.items():
+                if k not in data:
+                    data[k] = v
+            return data
+    except Exception:
+        return default_config
 
 def send_message(token, chat_id, text):
     """Envía un mensaje de vuelta al usuario usando la API pura de Telegram"""
@@ -19,16 +44,22 @@ def send_message(token, chat_id, text):
 
 def _polling_loop():
     """Ciclo infinito en segundo plano para escuchar a Telegram"""
-    token = os.environ.get('TELEGRAM_BOT_TOKEN')
-    if not token or token == "tu_token_aqui_123456789":
-        print("[Telegram] Bot Token no configurado. Saliendo del polling.")
-        return
-        
-    print("[Telegram] Bot iniciado en segundo plano...")
+    print("[Telegram] Hilo de polling iniciado...")
     offset = None 
 
     while True:
         try:
+            config = _obtener_config_dinamica()
+            
+            # Cargar dinámicamente configuraciones
+            token = config.get("token")
+            bot_activo = config.get("bot_activo", True)
+            
+            if not bot_activo or not token or token == "123456789:ABCdefGhIJKlmNoPQRsTUVwxyZ_mocktoken" or not token.strip():
+                # Si está inactivo o usa token simulado, dormir y continuar
+                time.sleep(5)
+                continue
+                
             url = f"https://api.telegram.org/bot{token}/getUpdates"
             params = {"timeout": 30}
             if offset:
@@ -52,7 +83,7 @@ def _polling_loop():
                     
                     if text and chat_id:
                         if text.startswith("/start"):
-                            welcome = "¡Hola! Soy Doctor Byte . Envía tus síntomas separados por comas (ej. pantalla_azul, se_apaga_solo) y diagnosticaré tu PC."
+                            welcome = config.get("mensaje_bienvenida")
                             send_message(token, chat_id, welcome)
                         else:
                             sintomas_lista = [s.strip().lower() for s in text.split(",")]
@@ -67,14 +98,15 @@ def _polling_loop():
                                 
                                 respuesta = f" *Diagnóstico:* {falla}\n\n *Recomendación:* {recomendacion}"
                             else:
-                                respuesta = "No pude encontrar un diagnóstico con esos síntomas. Intenta con otros o revisa la ortografía."
+                                respuesta = config.get("mensaje_fallo")
                             
                             send_message(token, chat_id, respuesta)
                             
         except Exception as e:
             print(f"[Telegram] Error en el ciclo del bot: {e}")
+            time.sleep(5)
         
-        # Pausa para no saturar la API
+        # Pausa corta
         time.sleep(1)
 
 def iniciar_bot_en_background():

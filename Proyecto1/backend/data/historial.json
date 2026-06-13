@@ -17,7 +17,7 @@
         ],
         "falla": "sobrecalentamiento_cpu",
         "recomendacion": "Limpie los ventiladores y disipadores de polvo con aire comprimido. Aplique pasta termica nueva en la CPU. Verifique que los ventiladores esten funcionando correctamente y mejore la ventilacion del gabinete.",
-        "estado": "Pendiente"
+        "estado": "Resuelto"
     },
     {
         "id": "36286fae-44b0-4c7e-b104-3968c51fc76b",
@@ -70,17 +70,6 @@
         ],
         "falla": "caida",
         "recomendacion": "si funciona",
-        "estado": "Pendiente"
-    },
-    {
-        "id": "867b22ee-c099-4c2e-89b8-9a27e91fa196",
-        "fecha": "2026-06-11T17:12:26.468943",
-        "usuario_telegram": "Engel",
-        "sintomas": [
-            "caida"
-        ],
-        "falla": "sin_diagnostico",
-        "recomendacion": "No se encontro una falla especifica con los sintomas proporcionados. Por favor proporcione mas sintomas o consulte con un tecnico especializado.",
         "estado": "Pendiente"
     },
     {
@@ -191,6 +180,293 @@
         ],
         "falla": "fallo_disco_duro",
         "recomendacion": "Ejecute CHKDSK /f /r desde CMD con privilegios de administrador. Realice una copia de seguridad inmediata. Considere reemplazar el disco duro si presenta sectores defectuosos persistentes.",
+        "estado": "Pendiente"
+    },
+    {
+        "id": "1366df80-25ec-4ecb-bc21-d1656325b3af",
+        "fecha": "2026-06-13T00:01:56.872773",
+        "usuario_telegram": "Web_Admin",
+        "sintomas": [
+            "se_apaga_solo"
+        ],
+        "falla": "sobrecalentamiento_cpu",
+        "recomendacion": "Limpie los ventiladores y disipadores de polvo con aire comprimido. Aplique pasta termica nueva en la CPU. Verifique que los ventiladores esten funcionando correctamente y mejore la ventilacion del gabinete.",
+        "estado": "Pendiente"
+    },
+    {
+        "id": "2daf12b0-0d48-4afd-9766-04131bc09373",
+        "fecha": "2026-06-13T00:02:47.217902",
+        "usuario_telegram": "Web_Admin",
+        "sintomas": [
+            "bateria_no_carga"
+        ],
+        "falla": "bateria_desgastada",
+        "recomendacion": "Reemplace la bateria por una original y verifique el estado del cargador.",
+        "estado": "Pendiente"
+    },
+    {
+        "id": "6ccac83b-59b3-46ee-8184-f1e0ef4ed6d5",
+        "fecha": "2026-06-13T00:03:20.274183",
+        "usuario_telegram": "Web_Admin",
+        "sintomas": [
+            "dolor_de_cabeza"
+        ],
+        "falla": "mala_alimentacion",
+        "recomendacion": "Coma bien , y tambien el ejercicios es importante",
+        "estado": "Pendiente"
+    },
+    {
+        "id": "15585570-9cfd-4434-91cd-35dcd58c1c1a",
+        "fecha": "2026-06-13T00:13:03.378875",
+        "usuario_telegram": "Web_Admin",
+        "sintomas": [
+            "dolor_de_cabeza",
+            "wifi_no_conecta"
+        ],
+        "falla": "mala_alimentacion",
+        "recomendacion": "Coma bien , y tambien el ejercicios es importante",
+        "estado": "Pendiente"
+    },
+    {
+        "id": "09165baf-d360-43d7-9168-633c409d3fc1",
+        "fecha": "2026-06-13T00:13:07.827869",
+        "usuario_telegram": "Web_Admin",
+        "sintomas": [
+            "wifi_no_conecta"
+        ],
+        "falla": "fallo_adaptador_red",
+        "recomendacion": "Actualice los drivers del adaptador de red. Ejecute el solucionador de problemas de red de Windows. Restablezca la configuracion TCP/IP con \"netsh int ip reset\". Considere usar un adaptador USB externo.",
+        "estado": "Pendiente"
+    },
+    {
+        "id": "c190c169-93e4-4d3d-81ce-58dbf9c942a8",
+        "fecha": "2026-06-13T00:13:18.486922",
+        "usuario_telegram": "Web_Admin",
+        "sintomas": [
+            "wifi_no_conecta",
+            "dolor_de_cabeza"
+        ],
+        "falla": "mala_alimentacion",
+        "recomendacion": "Coma bien , y tambien el ejercicios es importante",
+        "estado": "Pendiente"
+    },
+    {
+        "id": "e4150175-8e52-4ac8-9e2e-7f35a0857355",
+        "fecha": "2026-06-13T00:18:08.542092",
+        "usuario_telegram": "Web_Admin",
+        "sintomas": [
+            "pantalla_azul",
+            "ruido_ventilador",
+            "internet_lento",
+            "dolor_de_cabeza"
+        ],
+        "falla": "mala_alimentacion",
+        "recomendacion": "Coma bien , y tambien el ejercicios es importante",
+        "estado": "Pendiente"
+    },
+    {
+        "id": "713319c6-4e41-47ca-80c7-2edfc0999070",
+        "fecha": "2026-06-13T00:18:18.797199",
+        "usuario_telegram": "Web_Admin",
+        "sintomas": [
+            "internet_lento",
+            "pantalla_azul",
+            "se_apaga_solo"
+        ],
+        "falla": "fallo_placa_madre",
+        "recomendacion": "Inspeccione visualmente la placa madre buscando capacitores hinchados o quemados. Revise el POST y los beep codes. Pruebe con componentes minimos (1 RAM, sin tarjeta video discreta). Consulte a un tecnico especializado para reparacion o reemplazo.",
+        "estado": "Pendiente"
+    },
+    {
+        "id": "c5cf02b9-95a4-4017-bbaa-a940e6c4b7ac",
+        "fecha": "2026-06-13T02:16:02.262276",
+        "usuario_telegram": "Web_Admin",
+        "sintomas": [
+            "coldplay"
+        ],
+        "falla": "sin_diagnostico",
+        "recomendacion": "No se encontro una falla especifica con los sintomas proporcionados. Por favor proporcione mas sintomas o consulte con un tecnico especializado.",
+        "estado": "Pendiente"
+    },
+    {
+        "id": "927eed8c-bcf2-4652-899f-33582c30f5b7",
+        "fecha": "2026-06-13T02:17:54.023199",
+        "usuario_telegram": "Web_Admin",
+        "sintomas": [
+            "coldplay"
+        ],
+        "falla": "sindrome_de_sparks",
+        "recomendacion": "Se recomienda tocar 1 horara la guitarra :)",
+        "estado": "Resuelto"
+    },
+    {
+        "id": "a3d5ee5f-b05f-4e65-b86d-d80be52a1cc4",
+        "fecha": "2026-06-13T02:19:26.362608",
+        "usuario_telegram": "Web_Admin",
+        "sintomas": [
+            "coldplay"
+        ],
+        "falla": "sindrome_de_sparks",
+        "recomendacion": "Se recomienda tocar 1 hora la guitarra :)",
+        "estado": "Pendiente"
+    },
+    {
+        "id": "78f0b3b9-6f1a-4e7a-82bd-8bcc86806a81",
+        "fecha": "2026-06-13T02:26:44.972457",
+        "usuario_telegram": "Web_Admin",
+        "sintomas": [
+            "coldplay_v2",
+            "dolor_de_cabeza"
+        ],
+        "falla": "regla_test",
+        "recomendacion": "Hola Esta es una regla personalizada",
+        "estado": "Pendiente"
+    },
+    {
+        "id": "d2407d61-7af6-4f9f-8261-d1aeca180e0b",
+        "fecha": "2026-06-13T02:27:36.292166",
+        "usuario_telegram": "Web_Admin",
+        "sintomas": [
+            "dolor_de_cabeza",
+            "coldplay_v2"
+        ],
+        "falla": "regla_test",
+        "recomendacion": "Hola Esta es una regla personalizada , funciona el corte",
+        "estado": "Pendiente"
+    },
+    {
+        "id": "2b3bce59-6895-4753-879f-896cf7b3c6ea",
+        "fecha": "2026-06-13T02:27:52.675951",
+        "usuario_telegram": "Web_Admin",
+        "sintomas": [
+            "coldplay_v2",
+            "dolor_de_cabeza"
+        ],
+        "falla": "mala_alimentacion",
+        "recomendacion": "Coma bien , y tambien el ejercicios es importante",
+        "estado": "Pendiente"
+    },
+    {
+        "id": "2c202638-1976-49cf-ab73-27272a0c3087",
+        "fecha": "2026-06-13T02:28:51.746447",
+        "usuario_telegram": "Web_Admin",
+        "sintomas": [
+            "dolor_de_cabeza",
+            "coldplay_v2"
+        ],
+        "falla": "regla_test",
+        "recomendacion": "FUNCIONO EL CORTE",
+        "estado": "Pendiente"
+    },
+    {
+        "id": "907b2f0c-4f9e-4366-9129-f94f12085d8c",
+        "fecha": "2026-06-13T02:38:31.942498",
+        "usuario_telegram": "Engel",
+        "sintomas": [
+            "coldplay v2"
+        ],
+        "falla": "sindrome_de_sparks",
+        "recomendacion": "Se recomienda tocar 1 hora la guitarra :)",
+        "estado": "Pendiente"
+    },
+    {
+        "id": "de211d34-936a-49f0-b93d-fba5138f9536",
+        "fecha": "2026-06-13T02:42:39.236649",
+        "usuario_telegram": "Engel",
+        "sintomas": [
+            "coldplay v2"
+        ],
+        "falla": "sindrome_de_sparks",
+        "recomendacion": "Se recomienda tocar 1 hora la guitarra :)",
+        "estado": "Pendiente"
+    },
+    {
+        "id": "ca0df8dc-1e42-4541-bea5-53a46ccca1a3",
+        "fecha": "2026-06-13T02:44:01.556454",
+        "usuario_telegram": "Engel",
+        "sintomas": [
+            "abdss"
+        ],
+        "falla": "sin_diagnostico",
+        "recomendacion": "No se encontro una falla especifica con los sintomas proporcionados. Por favor proporcione mas sintomas o consulte con un tecnico especializado.",
+        "estado": "Pendiente"
+    },
+    {
+        "id": "bf13775d-8e4e-4d5e-bb9a-6b83649a1a55",
+        "fecha": "2026-06-13T02:44:51.537803",
+        "usuario_telegram": "Engel",
+        "sintomas": [
+            "que es la canio 2"
+        ],
+        "falla": "sin_diagnostico",
+        "recomendacion": "No se encontro una falla especifica con los sintomas proporcionados. Por favor proporcione mas sintomas o consulte con un tecnico especializado.",
+        "estado": "Pendiente"
+    },
+    {
+        "id": "437d9c51-c211-462a-a982-6d7d5d0e7c49",
+        "fecha": "2026-06-13T02:45:08.065108",
+        "usuario_telegram": "Web_Admin",
+        "sintomas": [
+            "dolor_de_cabeza",
+            "coldplay_v2"
+        ],
+        "falla": "regla_test",
+        "recomendacion": "FUNCIONO EL CORTE",
+        "estado": "Pendiente"
+    },
+    {
+        "id": "6ecfc1d3-2c8e-4d1e-95ca-1a5f12be28ec",
+        "fecha": "2026-06-13T02:45:11.907209",
+        "usuario_telegram": "Web_Admin",
+        "sintomas": [
+            "coldplay_v2"
+        ],
+        "falla": "sindrome_de_sparks",
+        "recomendacion": "Se recomienda tocar 1 hora la guitarra :)",
+        "estado": "Pendiente"
+    },
+    {
+        "id": "9a736f33-09a3-4856-ac74-18640ca9e36a",
+        "fecha": "2026-06-13T02:45:16.179736",
+        "usuario_telegram": "Web_Admin",
+        "sintomas": [
+            "dolor_de_cabeza"
+        ],
+        "falla": "mala_alimentacion",
+        "recomendacion": "Coma bien , y tambien el ejercicios es importante",
+        "estado": "Pendiente"
+    },
+    {
+        "id": "b55d2862-1f90-4090-b5bb-7f75dd88dc16",
+        "fecha": "2026-06-13T03:15:53.268702",
+        "usuario_telegram": "Engel",
+        "sintomas": [
+            "coldplay v2"
+        ],
+        "falla": "sindrome_de_sparks",
+        "recomendacion": "Se recomienda tocar 1 hora la guitarra :)",
+        "estado": "Pendiente"
+    },
+    {
+        "id": "3321ddb7-e2cc-4a3c-9818-1cb71b9107d3",
+        "fecha": "2026-06-13T03:16:05.742872",
+        "usuario_telegram": "Engel",
+        "sintomas": [
+            "coldplay v2"
+        ],
+        "falla": "sindrome_de_sparks",
+        "recomendacion": "Se recomienda tocar 1 hora la guitarra :)",
+        "estado": "Pendiente"
+    },
+    {
+        "id": "4698b4d0-b9c2-4d08-ba38-8fe9bcf0506c",
+        "fecha": "2026-06-13T03:16:38.014383",
+        "usuario_telegram": "Engel",
+        "sintomas": [
+            "coldplay v2"
+        ],
+        "falla": "sindrome_de_sparks",
+        "recomendacion": "Se recomienda tocar 1 hora la guitarra :)",
         "estado": "Pendiente"
     }
 ]

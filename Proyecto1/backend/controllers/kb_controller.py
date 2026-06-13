@@ -7,7 +7,11 @@ from services.prolog_service import (
     editar_falla_kb,
     obtener_fallas_conocidas,
     editar_sintoma_kb,
-    obtener_todas_fallas_completas
+    obtener_todas_fallas_completas,
+    obtener_reglas_usuario,
+    agregar_regla_kb,
+    eliminar_regla_kb,
+    editar_regla_kb
 )
 
 kb_bp = Blueprint('kb', __name__)
@@ -94,3 +98,57 @@ def put_sintoma(nombre):
     if resultado.get("success"):
         return jsonify(resultado), 200
     return jsonify(resultado), 500
+
+
+@kb_bp.route('/regla', methods=['GET'])
+def get_reglas():
+    reglas = obtener_reglas_usuario()
+    if reglas is not None:
+        return jsonify({"reglas": reglas}), 200
+    return jsonify({"error": "No se pudieron obtener las reglas"}), 500
+
+
+@kb_bp.route('/regla', methods=['POST'])
+def post_regla():
+    datos = request.get_json() or {}
+    nombre = datos.get('nombre')
+    sintomas = datos.get('sintomas')
+    recomendacion = datos.get('recomendacion')
+    
+    if not nombre or not sintomas or not recomendacion:
+        return jsonify({"error": "Faltan campos requeridos: nombre, sintomas, recomendacion"}), 400
+        
+    if not isinstance(sintomas, list):
+        return jsonify({"error": "El campo 'sintomas' debe ser una lista"}), 400
+        
+    resultado = agregar_regla_kb(nombre, sintomas, recomendacion)
+    if resultado.get("success"):
+        return jsonify(resultado), 201
+    return jsonify(resultado), 500
+
+
+@kb_bp.route('/regla/<nombre>', methods=['DELETE'])
+def delete_regla(nombre):
+    resultado = eliminar_regla_kb(nombre)
+    if resultado.get("success"):
+        return jsonify(resultado), 200
+    return jsonify(resultado), 500
+
+
+@kb_bp.route('/regla/<nombre>', methods=['PUT'])
+def put_regla(nombre):
+    datos = request.get_json() or {}
+    sintomas = datos.get('sintomas')
+    recomendacion = datos.get('recomendacion')
+    
+    if not sintomas or not recomendacion:
+        return jsonify({"error": "Faltan campos requeridos: sintomas, recomendacion"}), 400
+        
+    if not isinstance(sintomas, list):
+        return jsonify({"error": "El campo 'sintomas' debe ser una lista"}), 400
+        
+    resultado = editar_regla_kb(nombre, sintomas, recomendacion)
+    if resultado.get("success"):
+        return jsonify(resultado), 200
+    return jsonify(resultado), 500
+

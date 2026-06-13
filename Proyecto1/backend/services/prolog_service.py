@@ -333,3 +333,71 @@ def editar_sintoma_kb(viejo_nombre, nuevo_nombre):
         return {"success": True, "message": f"Síntoma actualizado a '{nuevo_limpio}'"}
     except Exception as e:
         return {"success": False, "error": str(e)}
+
+
+def obtener_reglas_usuario():
+    """Retorna la lista de todas las reglas de usuario registradas en Prolog."""
+    try:
+        reglas_raw = list(_prolog.query("regla_usuario(Nombre, Sintomas, Rec)"))
+        resultados = []
+        for r in reglas_raw:
+            nombre = _decodificar_completo(r['Nombre'])
+            if nombre == 'dummy_regla':
+                continue
+            sintomas_list = r['Sintomas']
+            sintomas = [_decodificar_completo(s) for s in sintomas_list] if isinstance(sintomas_list, list) else []
+            recom = _decodificar_completo(r['Rec'])
+            resultados.append({
+                "nombre": nombre,
+                "sintomas": sintomas,
+                "recomendacion": recom
+            })
+        return resultados
+    except Exception as e:
+        print(f"[Doctor Byte] Error al obtener reglas de usuario: {e}")
+        return None
+
+
+def agregar_regla_kb(nombre, lista_sintomas, texto_recomendacion):
+    """Agrega una regla de usuario a la memoria de Prolog y al archivo físico."""
+    nombre_limpio = str(nombre).strip().lower().replace(' ', '_')
+    sintomas_prolog = _lista_a_prolog(lista_sintomas)
+    recom_escapada = str(texto_recomendacion).replace("'", "''")
+    try:
+        _prolog.assertz(f"regla_usuario({nombre_limpio}, {sintomas_prolog}, '{recom_escapada}')")
+        with open(_KB_PATH, 'a', encoding='utf-8') as f:
+            f.write(f"\nregla_usuario({nombre_limpio}, {sintomas_prolog}, '{recom_escapada}').\n")
+        return {"success": True, "message": f"Regla '{nombre_limpio}' agregada correctamente"}
+    except Exception as e:
+        return {"success": False, "error": str(e)}
+
+
+def eliminar_regla_kb(nombre):
+    """Elimina una regla de usuario de la memoria de Prolog y del archivo físico."""
+    nombre_limpio = str(nombre).strip().lower().replace(' ', '_')
+    try:
+        _prolog.retractall(f"regla_usuario({nombre_limpio}, _, _)")
+        
+        with open(_KB_PATH, 'r', encoding='utf-8') as f:
+            lineas = f.readlines()
+            
+        nuevas_lineas = [
+            l for l in lineas 
+            if not l.strip().startswith(f"regla_usuario({nombre_limpio},")
+        ]
+        
+        with open(_KB_PATH, 'w', encoding='utf-8') as f:
+            f.writelines(nuevas_lineas)
+            
+        return {"success": True, "message": f"Regla '{nombre_limpio}' eliminada correctamente"}
+    except Exception as e:
+        return {"success": False, "error": str(e)}
+
+
+def editar_regla_kb(nombre, nuevos_sintomas, nueva_recomendacion):
+    """Edita una regla de usuario eliminando el registro viejo y agregando el nuevo."""
+    res_eliminar = eliminar_regla_kb(nombre)
+    if not res_eliminar["success"]:
+        return res_eliminar
+    return agregar_regla_kb(nombre, nuevos_sintomas, nueva_recomendacion)
+
