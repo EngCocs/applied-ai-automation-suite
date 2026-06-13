@@ -468,5 +468,38 @@
         "falla": "sindrome_de_sparks",
         "recomendacion": "Se recomienda tocar 1 hora la guitarra :)",
         "estado": "Pendiente"
+    },
+    {
+        "id": "40691fab-2205-48c1-94d7-34b4a522f9cd",
+        "fecha": "2026-06-13T03:29:00.455615",
+        "usuario_telegram": "Web_Admin",
+        "sintomas": [
+            "coldplay_v2"
+        ],
+        "falla": "sindrome_de_sparks",
+        "recomendacion": "Se recomienda tocar 1 hora la guitarra :)",
+        "estado": "Pendiente"
+    },
+    {
+        "id": "f34b4fc6-3640-4d3f-b254-51bb2c90553d",
+        "fecha": "2026-06-13T03:33:26.766447",
+        "usuario_telegram": "Engel",
+        "sintomas": [
+            "coldplay v2"
+        ],
+        "falla": "sindrome_de_sparks",
+        "recomendacion": "Se recomienda tocar 1 hora la guitarra :)",
+        "estado": "Pendiente"
+    },
+    {
+        "id": "b6c4005c-7f4e-492b-83e1-7195d3317b6e",
+        "fecha": "2026-06-13T03:33:36.697931",
+        "usuario_telegram": "Engel",
+        "sintomas": [
+            "lentitud extrema"
+        ],
+        "falla": "infeccion_malware",
+        "recomendacion": "Ejecute un analisis completo con Malwarebytes y Windows Defender en modo seguro. Elimine los programas sospechosos. Considere un formateo si la infeccion es severa y persistente.",
+        "estado": "Pendiente"
     }
 ]
