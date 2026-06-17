@@ -1,19 +1,25 @@
+import os
 import logging
+import uuid
 from sqlalchemy.orm import Session
 from fastapi import HTTPException, status
+from datetime import date
 
 from app.repositories.invoice_repository import invoice_repository
-from app.models.schema import Invoice
+from app.models.schema import Invoice, ProcessLog, Provider, InvoiceStatus
 from app.services.ocr_service import ocr_service
 from app.services.cv_service import cv_service
-from app.services.rpa_service import rpa_service
 
 logger = logging.getLogger(__name__)
+
+# Rutas de almacenamiento en el backend
+UPLOAD_DIR = "/app/backend/uploads"
+PROCESSED_DIR = os.path.join(UPLOAD_DIR, "processed")
 
 class InvoiceService:
     """
     Servicio de orquestación de negocio para facturas.
-    Coordina la interacción entre el repositorio de base de datos y los módulos de OCR, CV y RPA.
+    Coordina la interacción entre la base de datos, OpenCV (CV) e Inteligencia Artificial (OCR).
     """
 
     def get_invoice(self, db: Session, invoice_id: int) -> Invoice:
@@ -28,94 +34,141 @@ class InvoiceService:
     def get_invoices(self, db: Session, skip: int = 0, limit: int = 100):
         return invoice_repository.get_multi(db, skip=skip, limit=limit)
 
-    def process_invoice_file(self, db: Session, file_bytes: bytes, filename: str) -> Invoice:
+    def process_invoice_file(self, db: Session, file_path: str, filename: str) -> Invoice:
         """
-        Orquesta el procesamiento completo de una nueva factura:
-        1. Preprocesamiento de imagen con Visión por Computadora (CV).
-        2. Extracción de texto a través de OCR.
-        3. Extracción estructurada de metadatos del texto.
-        4. Almacenamiento en base de datos.
+        Orquesta el procesamiento completo de una factura:
+        1. Crea un registro inicial 'Pendiente' en la base de datos.
+        2. Llama a cv_service para preprocesar el documento (PDF o Imagen).
+        3. Llama a ocr_service para extraer texto e identificar metadatos mediante Regex.
+        4. Realiza validaciones de coherencia (NIT y coherencia matemática de montos).
+        5. Actualiza la factura con los datos del OCR y asocia el proveedor si existe.
+        6. Registra la bitácora de la transacción en 'process_logs'.
         """
-        logger.info(f"Iniciando flujo de procesamiento para el archivo: {filename}")
+        logger.info(f"[InvoiceService] Procesando factura desde archivo: {file_path}")
 
-        # 1. Visión por Computadora (CV) - Preprocesamiento
-        preprocessed_bytes = cv_service.preprocess_image(file_bytes)
+        # Asegurar la existencia de directorios de procesamiento
+        os.makedirs(PROCESSED_DIR, exist_ok=True)
 
-        # 2. OCR - Extracción de texto
-        raw_text = ocr_service.extract_text(preprocessed_bytes, filename)
-
-        # 3. OCR - Parsear a JSON estructurado
-        parsed_data = ocr_service.parse_invoice_data(raw_text)
-
-        # Verificar si la factura ya existe
-        existing_invoice = invoice_repository.get_by_invoice_number(
-            db, invoice_number=parsed_data["invoice_number"]
-        )
-        if existing_invoice:
-            raise HTTPException(
-                status_code=status.HTTP_400_BAD_REQUEST,
-                detail=f"Ya existe una factura registrada con el número {parsed_data['invoice_number']}."
-            )
-
-        # 4. Data Access - Guardar en base de datos
-        db_data = {
-            "client_name": parsed_data["client_name"],
-            "invoice_number": parsed_data["invoice_number"],
-            "subtotal": parsed_data["subtotal"],
-            "tax": parsed_data["tax"],
-            "total": parsed_data["total"],
-            "ocr_text": parsed_data["ocr_text"],
-            "status": "ocr_processed",
-            "rpa_status": "pending"
-        }
+        # 1. Crear un registro inicial con un folio temporal único para la base de datos
+        temp_invoice_number = f"TEMP-{uuid.uuid4().hex[:12].upper()}"
         
-        invoice = invoice_repository.create(db, obj_in=db_data)
-        logger.info(f"Factura guardada con éxito en base de datos. ID asignado: {invoice.id}")
-        return invoice
-
-    def run_rpa_automation(self, db: Session, invoice_id: int) -> Invoice:
-        """
-        Orquesta la subida automatizada (RPA) de una factura ya existente al sistema contable.
-        """
-        invoice = self.get_invoice(db, invoice_id)
-
-        # Evitar procesar si ya se completó la automatización RPA
-        if invoice.rpa_status == "completed":
-            raise HTTPException(
-                status_code=status.HTTP_400_BAD_REQUEST,
-                detail=f"La automatización RPA ya se ejecutó con éxito para esta factura."
-            )
-
-        # Actualizar estado a procesando
-        invoice = invoice_repository.update(db, db_obj=invoice, obj_in={"rpa_status": "processing"})
+        db_invoice = Invoice(
+            invoice_number=temp_invoice_number,
+            issue_date=date.today(),
+            subtotal=0.0,
+            taxes=0.0,
+            total=0.0,
+            file_path=file_path,
+            status=InvoiceStatus.Pendiente
+        )
+        db.add(db_invoice)
+        db.commit()
+        db.refresh(db_invoice)
 
         try:
-            # Ejecutar servicio de RPA
-            invoice_data = {
-                "client_name": invoice.client_name,
-                "invoice_number": invoice.invoice_number,
-                "total": invoice.total
-            }
-            rpa_result = rpa_service.upload_invoice_to_erp(invoice.id, invoice_data)
+            # 2. Visión por Computadora (CV) - Preprocesamiento del documento
+            logger.info("[InvoiceService] Paso 1: Limpieza del documento (CV)...")
+            cleaned_img_path = cv_service.preprocess_document(file_path, PROCESSED_DIR)
 
-            # Actualizar base de datos con los resultados del RPA
-            update_data = {
-                "rpa_status": rpa_result["rpa_status"],
-                "status": "rpa_completed" if rpa_result["success"] else "failed"
-            }
-            invoice = invoice_repository.update(db, db_obj=invoice, obj_in=update_data)
-            logger.info(f"Automatización RPA finalizada para la factura ID {invoice.id}")
+            # 3. OCR - Extracción y parseo estructurado de datos
+            logger.info("[InvoiceService] Paso 2: Extracción OCR y estructurado de datos...")
+            raw_text = ocr_service.extract_text(cleaned_img_path)
+            parsed_data = ocr_service.parse_invoice_data(raw_text)
+
+            # 4. Validaciones de Coherencia de Negocio
+            logger.info("[InvoiceService] Paso 3: Validando coherencia de los datos extraídos...")
             
-        except Exception as e:
-            logger.error(f"Error durante la automatización RPA: {str(e)}")
-            invoice = invoice_repository.update(
-                db, db_obj=invoice, obj_in={"rpa_status": "failed", "status": "failed"}
-            )
-            raise HTTPException(
-                status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-                detail=f"Error al ejecutar automatización RPA: {str(e)}"
-            )
+            error_messages = []
+            
+            # Validación A: Detección de NIT
+            nit_val = parsed_data.get("nit")
+            if not nit_val:
+                error_messages.append("NIT no detectado en el documento.")
 
-        return invoice
+            # Validación B: Folio de factura
+            inv_num = parsed_data.get("invoice_number")
+            if not inv_num:
+                inv_num = f"FAC-AUTOGEN-{db_invoice.id}"
+                error_messages.append("Folio de factura no detectado; número autogenerado.")
+
+            # Validación C: Coherencia de montos (Subtotal + IVA == Total)
+            sub = parsed_data.get("subtotal", 0.0)
+            tax = parsed_data.get("taxes", 0.0)
+            tot = parsed_data.get("total", 0.0)
+            if abs((sub + tax) - tot) > 0.05:
+                error_messages.append(f"Incoherencia matemática en montos: {sub} + {tax} != {tot}")
+
+            # Validar que no se duplique el número de factura con otra registrada previamente
+            if inv_num and inv_num != db_invoice.invoice_number:
+                duplicate = db.query(Invoice).filter(Invoice.invoice_number == inv_num).first()
+                if duplicate:
+                    raise Exception(f"Ya existe una factura registrada con el número {inv_num}.")
+
+            # Verificar si existe el Proveedor en la base de datos por NIT para enlazarlo
+            provider_id = None
+            if nit_val:
+                provider = db.query(Provider).filter(Provider.nit == nit_val).first()
+                if provider:
+                    provider_id = provider.id
+                    logger.info(f"[InvoiceService] Proveedor identificado: {provider.name} (ID: {provider_id})")
+                else:
+                    logger.info(f"[InvoiceService] Proveedor con NIT {nit_val} no registrado en el sistema.")
+
+            # Determinar el estado final basado en las validaciones
+            # Si el NIT no fue encontrado, se marca como Error
+            if "NIT no detectado" in "".join(error_messages):
+                status_val = InvoiceStatus.Error
+                result_msg = f"Procesamiento fallido: {'; '.join(error_messages)}"
+            else:
+                status_val = InvoiceStatus.Procesado
+                result_msg = "Procesamiento exitoso. " + ("; ".join(error_messages) if error_messages else "")
+
+            # 5. Guardar los resultados en la base de datos
+            db_invoice.invoice_number = inv_num
+            db_invoice.issue_date = parsed_data.get("issue_date", date.today())
+            db_invoice.provider_id = provider_id
+            db_invoice.extracted_provider_name = parsed_data.get("provider_name")
+            db_invoice.extracted_nit = nit_val
+            db_invoice.subtotal = sub
+            db_invoice.taxes = tax
+            db_invoice.total = tot
+            db_invoice.status = status_val
+            
+            db.add(db_invoice)
+            db.commit()
+            db.refresh(db_invoice)
+
+            # 6. Registrar en bitácora de logs
+            log = ProcessLog(
+                user_id=None,
+                invoice_id=db_invoice.id,
+                status=status_val,
+                result_message=result_msg
+            )
+            db.add(log)
+            db.commit()
+
+            logger.info(f"[InvoiceService] Factura procesada exitosamente con estado: {status_val.value}")
+            return db_invoice
+
+        except Exception as e:
+            logger.error(f"[InvoiceService] Error crítico durante el procesamiento: {str(e)}")
+            
+            # Marcar factura en estado de Error
+            db_invoice.status = InvoiceStatus.Error
+            db.add(db_invoice)
+            db.commit()
+
+            # Registrar error crítico en bitácora
+            log = ProcessLog(
+                user_id=None,
+                invoice_id=db_invoice.id,
+                status=InvoiceStatus.Error,
+                result_message=f"Fallo del sistema: {str(e)}"
+            )
+            db.add(log)
+            db.commit()
+
+            return db_invoice
 
 invoice_service = InvoiceService()

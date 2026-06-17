@@ -7,10 +7,10 @@ from sqlalchemy.orm import Mapped, mapped_column, relationship
 from app.core.database import Base
 
 class InvoiceStatus(str, enum.Enum):
-    PENDIENTE = "Pendiente"
-    PROCESADO = "Procesado"
-    ERROR = "Error"
-    RECHAZADO = "Rechazado"
+    Pendiente = "Pendiente"
+    Procesado = "Procesado"
+    Error = "Error"
+    Rechazado = "Rechazado"
 
 class User(Base):
     __tablename__ = "users"
@@ -50,7 +50,7 @@ class Invoice(Base):
     file_path: Mapped[Optional[str]] = mapped_column(String(255), nullable=True)
     status: Mapped[InvoiceStatus] = mapped_column(
         Enum(InvoiceStatus, name="invoice_status_enum"),
-        default=InvoiceStatus.PENDIENTE,
+        default=InvoiceStatus.Pendiente,
         server_default="Pendiente",
         nullable=False
     )
