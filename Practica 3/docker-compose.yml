@@ -1,0 +1,48 @@
+version: '3.8'
+
+services:
+  db:
+    image: postgres:15-alpine
+    container_name: smartinvoice_db
+    restart: always
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres_secure_pass
+      POSTGRES_DB: smartinvoice_db
+    ports:
+      - "5432:5432"
+    volumes:
+      # Volumen persistente para que los datos no se pierdan al reiniciar
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d smartinvoice_db"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+  web:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    container_name: smartinvoice_backend
+    restart: always
+    ports:
+      - "8000:8000"
+    environment:
+      - POSTGRES_SERVER=db
+      - POSTGRES_USER=postgres
+      - POSTGRES_PASSWORD=postgres_secure_pass
+      - POSTGRES_DB=smartinvoice_db
+      - POSTGRES_PORT=5432
+      - DATABASE_URL=postgresql://postgres:postgres_secure_pass@db:5432/smartinvoice_db
+    volumes:
+      # Montaje de volumen para desarrollo local (permite hot reload sin reconstruir)
+      - ./backend/app:/app/app
+    depends_on:
+      db:
+        condition: service_healthy
+
+volumes:
+  # Declaración del volumen local para PostgreSQL
+  postgres_data:
+    driver: local
