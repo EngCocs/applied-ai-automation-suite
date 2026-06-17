@@ -3,7 +3,7 @@ from sqlalchemy.orm import Session
 from fastapi import HTTPException, status
 
 from app.repositories.invoice_repository import invoice_repository
-from app.models.invoice import Invoice
+from app.models.schema import Invoice
 from app.services.ocr_service import ocr_service
 from app.services.cv_service import cv_service
 from app.services.rpa_service import rpa_service

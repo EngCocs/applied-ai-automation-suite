@@ -10,10 +10,12 @@ services:
       POSTGRES_PASSWORD: postgres_secure_pass
       POSTGRES_DB: smartinvoice_db
     ports:
-      - "5432:5432"
+      - "5439:5432"
     volumes:
       # Volumen persistente para que los datos no se pierdan al reiniciar
       - postgres_data:/var/lib/postgresql/data
+      # Script de inicialización automática de tablas y enums
+      - ./db/init.sql:/docker-entrypoint-initdb.d/init.sql
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U postgres -d smartinvoice_db"]
       interval: 5s

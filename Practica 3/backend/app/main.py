@@ -4,7 +4,7 @@ import logging
 
 from app.core.config import settings
 from app.core.database import engine, Base
-from app.api import invoices
+from app.api import invoices, providers
 
 # Configurar logging
 logging.basicConfig(level=logging.INFO)
@@ -24,7 +24,7 @@ app = FastAPI(
     version="1.0.0"
 )
 
-# Configurar CORS (útil para integraciones frontend)
+# Configurar CORS 
 app.add_middleware(
     CORSMiddleware,
     allow_origins=["*"],
@@ -35,6 +35,7 @@ app.add_middleware(
 
 # Registrar rutas de API
 app.include_router(invoices.router, prefix="/api/invoices", tags=["Invoices"])
+app.include_router(providers.router, prefix="/api/providers", tags=["Providers"])
 
 @app.get("/")
 def read_root():
