@@ -4,7 +4,7 @@ import logging
 
 from app.core.config import settings
 from app.core.database import engine, Base
-from app.api import invoices, providers, reports
+from app.api import invoices, providers, reports, auth
 
 # Configurar logging
 logging.basicConfig(level=logging.INFO)
@@ -34,6 +34,7 @@ app.add_middleware(
 )
 
 # Registrar rutas de API
+app.include_router(auth.router, prefix="/api/auth", tags=["Auth"])
 app.include_router(invoices.router, prefix="/api/invoices", tags=["Invoices"])
 app.include_router(providers.router, prefix="/api/providers", tags=["Providers"])
 app.include_router(reports.router, prefix="/api/reports", tags=["Reports"])

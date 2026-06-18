@@ -6,7 +6,9 @@ from app.core.database import get_db
 from app.api.schemas.invoice import InvoiceResponse
 from app.services.invoice_service import invoice_service
 
-router = APIRouter()
+from app.api.auth import get_current_user
+
+router = APIRouter(dependencies=[Depends(get_current_user)])
 
 UPLOAD_DIR = "/app/backend/uploads"
 

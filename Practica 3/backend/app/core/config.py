@@ -12,6 +12,18 @@ class Settings(BaseSettings):
     
     DATABASE_URL: str | None = None
 
+    # Configuración de JWT
+    SECRET_KEY: str = "super_secure_secret_key_change_me_in_production_123456"
+    ALGORITHM: str = "HS256"
+    ACCESS_TOKEN_EXPIRE_MINUTES: int = 30
+
+    # Configuración de Correo SMTP
+    SMTP_HOST: str = "smtp.gmail.com"
+    SMTP_PORT: int = 587
+    SMTP_USER: str = "emiliocort50@gmail.com"
+    SMTP_PASSWORD: str = "" # Contraseña de aplicación
+    SMTP_FROM: str = "emiliocort50@gmail.com"
+
     @property
     def sync_database_url(self) -> str:
         if self.DATABASE_URL:

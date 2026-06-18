@@ -14,3 +14,7 @@ opencv-python-headless==4.9.0.80
 # Generación de Reportes
 fpdf2==2.7.9
 openpyxl==3.1.2
+# Seguridad y Autenticación JWT
+PyJWT==2.8.0
+bcrypt==4.1.2
+python-multipart==0.0.9
