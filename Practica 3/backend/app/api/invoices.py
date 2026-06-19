@@ -62,7 +62,7 @@ async def upload_invoice(file: UploadFile = File(...), db: Session = Depends(get
     # Invocar al servicio para procesar
     return invoice_service.process_invoice_file(db, file_path=file_path, filename=file.filename)
 
-@router.post("/{invoice_id}/rpa", response_model=InvoiceResponse)
+@router.post("/{invoice_id}/run-rpa", response_model=InvoiceResponse)
 def run_rpa(invoice_id: int, db: Session = Depends(get_db)):
     """
     Desencadena la automatización RPA  para registrar

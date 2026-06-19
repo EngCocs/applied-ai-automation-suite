@@ -78,7 +78,7 @@ export const invoiceService = {
   },
 
   runRpa: async (invoiceId) => {
-    const response = await api.post(`/api/invoices/${invoiceId}/rpa`);
+    const response = await api.post(`/api/invoices/${invoiceId}/run-rpa`);
     return response.data;
   },
 
