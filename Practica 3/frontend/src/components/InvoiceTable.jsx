@@ -1,9 +1,10 @@
 import React, { useState } from 'react';
 import { invoiceService } from '../services/api';
-import { Play, FileDown, CheckCircle2, AlertCircle, Clock, Ban, Cpu, FileText } from 'lucide-react';
+import { Play, FileDown, CheckCircle2, AlertCircle, Clock, Ban, Cpu, FileText, Check, X } from 'lucide-react';
 
 export default function InvoiceTable({ invoices, loading, onRpaSuccess, onFilterChange }) {
   const [rpaLoading, setRpaLoading] = useState({});
+  const [statusLoading, setStatusLoading] = useState({});
   const [selectedStatus, setSelectedStatus] = useState('');
 
   const handleRunRpa = async (invoiceId) => {
@@ -22,6 +23,25 @@ export default function InvoiceTable({ invoices, loading, onRpaSuccess, onFilter
       );
     } finally {
       setRpaLoading(prev => ({ ...prev, [invoiceId]: false }));
+    }
+  };
+
+  const handleUpdateStatus = async (invoiceId, newStatus) => {
+    setStatusLoading(prev => ({ ...prev, [invoiceId]: true }));
+    try {
+      const updatedInvoice = await invoiceService.updateInvoiceStatus(invoiceId, newStatus);
+      alert(`Estado de la factura actualizado a "${newStatus}" exitosamente.`);
+      if (onRpaSuccess) {
+        onRpaSuccess(updatedInvoice);
+      }
+    } catch (err) {
+      console.error(err);
+      alert(
+        err.response?.data?.detail || 
+        'Error al actualizar el estado de la factura.'
+      );
+    } finally {
+      setStatusLoading(prev => ({ ...prev, [invoiceId]: false }));
     }
   };
 
@@ -157,18 +177,47 @@ export default function InvoiceTable({ invoices, loading, onRpaSuccess, onFilter
                   </td>
                   <td className="px-6 py-4 text-center">
                     <div className="flex items-center justify-center gap-2">
-                      <button
-                        onClick={() => handleRunRpa(inv.id)}
-                        disabled={inv.status !== 'Procesado' || rpaLoading[inv.id]}
-                        title="Enviar datos al ERP mediante RPA"
-                        className="p-2 bg-indigo-500/10 text-indigo-400 hover:bg-indigo-500 hover:text-white rounded-xl border border-indigo-500/20 active:scale-95 transition-all disabled:opacity-30 disabled:pointer-events-none"
-                      >
-                        {rpaLoading[inv.id] ? (
-                          <span className="w-4 h-4 border-2 border-current border-t-transparent rounded-full animate-spin block"></span>
-                        ) : (
-                          <Cpu className="w-4 h-4" />
-                        )}
-                      </button>
+                      {inv.status === 'Pendiente' ? (
+                        <>
+                          <button
+                            onClick={() => handleUpdateStatus(inv.id, 'Procesado')}
+                            disabled={statusLoading[inv.id]}
+                            title="Aprobar factura (Marcar como Procesada)"
+                            className="p-2 bg-emerald-500/10 text-emerald-400 hover:bg-emerald-500 hover:text-white rounded-xl border border-emerald-500/20 active:scale-95 transition-all disabled:opacity-30 disabled:pointer-events-none"
+                          >
+                            {statusLoading[inv.id] ? (
+                              <span className="w-4 h-4 border-2 border-current border-t-transparent rounded-full animate-spin block"></span>
+                            ) : (
+                              <Check className="w-4 h-4" />
+                            )}
+                          </button>
+                          <button
+                            onClick={() => handleUpdateStatus(inv.id, 'Rechazado')}
+                            disabled={statusLoading[inv.id]}
+                            title="Rechazar factura"
+                            className="p-2 bg-red-500/10 text-red-400 hover:bg-red-500 hover:text-white rounded-xl border border-red-500/20 active:scale-95 transition-all disabled:opacity-30 disabled:pointer-events-none"
+                          >
+                            {statusLoading[inv.id] ? (
+                              <span className="w-4 h-4 border-2 border-current border-t-transparent rounded-full animate-spin block"></span>
+                            ) : (
+                              <X className="w-4 h-4" />
+                            )}
+                          </button>
+                        </>
+                      ) : (
+                        <button
+                          onClick={() => handleRunRpa(inv.id)}
+                          disabled={inv.status !== 'Procesado' || rpaLoading[inv.id]}
+                          title="Enviar datos al ERP mediante RPA"
+                          className="p-2 bg-indigo-500/10 text-indigo-400 hover:bg-indigo-500 hover:text-white rounded-xl border border-indigo-500/20 active:scale-95 transition-all disabled:opacity-30 disabled:pointer-events-none"
+                        >
+                          {rpaLoading[inv.id] ? (
+                            <span className="w-4 h-4 border-2 border-current border-t-transparent rounded-full animate-spin block"></span>
+                          ) : (
+                            <Cpu className="w-4 h-4" />
+                          )}
+                        </button>
+                      )}
                     </div>
                   </td>
                 </tr>

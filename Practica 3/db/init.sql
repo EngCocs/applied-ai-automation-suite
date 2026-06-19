@@ -55,6 +55,6 @@ INSERT INTO users (username, email, hashed_password, is_active)
 VALUES (
     'admin', 
     'admin@smartinvoice.com', 
-    '$2b$12$EixZaYVK1fsbw1ZfbX3OXePaWxn96p36wVp6u.bJ.W.2QeS/V8W3m', 
+    '$2b$12$VqZ72fRftH1t.cZ/OMDB7uE6mEkT6j20gYVUrXOfgowjj5R7ZoxFK', 
     TRUE
 );

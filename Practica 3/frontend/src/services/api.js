@@ -81,6 +81,11 @@ export const invoiceService = {
     const response = await api.post(`/api/invoices/${invoiceId}/rpa`);
     return response.data;
   },
+
+  updateInvoiceStatus: async (invoiceId, status) => {
+    const response = await api.patch(`/api/invoices/${invoiceId}/status`, { status });
+    return response.data;
+  },
 };
 
 export const reportService = {

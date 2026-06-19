@@ -51,4 +51,7 @@ class InvoiceResponse(InvoiceBase):
                 "created_at": "2026-06-17T01:00:00"
             }
         }
+class InvoiceStatusUpdate(BaseModel):
+    status: InvoiceStatus
+
 DefinitionName = "Invoice"

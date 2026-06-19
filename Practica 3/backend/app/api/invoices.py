@@ -3,7 +3,7 @@ import uuid
 from fastapi import APIRouter, Depends, UploadFile, File, HTTPException, status
 from sqlalchemy.orm import Session
 from app.core.database import get_db
-from app.api.schemas.invoice import InvoiceResponse
+from app.api.schemas.invoice import InvoiceResponse, InvoiceStatusUpdate
 from app.services.invoice_service import invoice_service
 
 from app.api.auth import get_current_user
@@ -69,3 +69,10 @@ def run_rpa(invoice_id: int, db: Session = Depends(get_db)):
     la factura seleccionada en el sistema ERP.
     """
     return invoice_service.run_rpa_automation(db, invoice_id)
+
+@router.patch("/{invoice_id}/status", response_model=InvoiceResponse)
+def update_invoice_status(invoice_id: int, status_in: InvoiceStatusUpdate, db: Session = Depends(get_db)):
+    """
+    Permite al administrador aprobar (Procesado) o rechazar (Rechazado) una factura.
+    """
+    return invoice_service.update_status(db, invoice_id, status_in.status)

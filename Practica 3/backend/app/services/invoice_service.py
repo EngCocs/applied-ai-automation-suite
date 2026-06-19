@@ -9,6 +9,7 @@ from app.repositories.invoice_repository import invoice_repository
 from app.models.schema import Invoice, ProcessLog, Provider, InvoiceStatus
 from app.services.ocr_service import ocr_service
 from app.services.cv_service import cv_service
+from app.services.rpa_service import rpa_service
 
 logger = logging.getLogger(__name__)
 
@@ -115,13 +116,26 @@ class InvoiceService:
                     logger.info(f"[InvoiceService] Proveedor con NIT {nit_val} no registrado en el sistema.")
 
             # Determinar el estado final basado en las validaciones
-            # Si el NIT no fue encontrado, se marca como Error
-            if "NIT no detectado" in "".join(error_messages):
-                status_val = InvoiceStatus.Error
-                result_msg = f"Procesamiento fallido: {'; '.join(error_messages)}"
-            else:
+            is_math_mismatch = abs((sub + tax) - tot) > 0.05
+            has_nit_missing = not nit_val
+
+            # Si no hay montos válidos (total y subtotal son cero), se considera documento sin relación a factura
+            if tot == 0.0 and sub == 0.0:
+                status_val = InvoiceStatus.Rechazado
+                result_msg = "Rechazado automáticamente: El documento no contiene montos válidos o no tiene relación con una factura."
+            # Si pasa la validación de montos y el NIT existe, se procesa automáticamente
+            elif not is_math_mismatch and not has_nit_missing:
                 status_val = InvoiceStatus.Procesado
-                result_msg = "Procesamiento exitoso. " + ("; ".join(error_messages) if error_messages else "")
+                result_msg = "Procesamiento exitoso: Validación automática correcta (Subtotal + IVA == Total y NIT detectado)."
+            # Si tiene montos pero hay dudas (descuadre matemático o falta el NIT), queda en pendiente de revisión
+            else:
+                status_val = InvoiceStatus.Pendiente
+                warnings = []
+                if has_nit_missing:
+                    warnings.append("NIT no detectado")
+                if is_math_mismatch:
+                    warnings.append(f"La suma de montos no cuadra (Subtotal {sub} + IVA {tax} != Total {tot})")
+                result_msg = f"Pendiente de revisión: {'; '.join(warnings)}"
 
             # 5. Guardar los resultados en la base de datos
             db_invoice.invoice_number = inv_num
@@ -170,5 +184,84 @@ class InvoiceService:
             db.commit()
 
             return db_invoice
+
+    def run_rpa_automation(self, db: Session, invoice_id: int) -> Invoice:
+        """
+        Ejecuta la automatización RPA para subir los datos de la factura al ERP.
+        Registra la transacción en los logs del sistema.
+        """
+        logger.info(f"[InvoiceService] Iniciando automatización RPA para factura ID: {invoice_id}")
+        db_invoice = self.get_invoice(db, invoice_id)
+
+        if db_invoice.status != InvoiceStatus.Procesado:
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail=f"La factura con ID {invoice_id} no está en estado 'Procesado' (estado actual: {db_invoice.status.value})."
+            )
+
+        try:
+            # Preparar los datos a subir
+            invoice_data = {
+                "invoice_number": db_invoice.invoice_number,
+                "client_name": db_invoice.extracted_provider_name or "Desconocido",
+                "nit": db_invoice.extracted_nit,
+                "total": db_invoice.total,
+            }
+
+            # Llamar al servicio de RPA
+            rpa_result = rpa_service.upload_invoice_to_erp(invoice_id, invoice_data)
+
+            # Registrar log de proceso
+            log = ProcessLog(
+                user_id=None,
+                invoice_id=db_invoice.id,
+                status=db_invoice.status,
+                result_message=f"RPA Exitoso. Referencia ERP: {rpa_result.get('transaction_reference')}. Mensaje: {rpa_result.get('message')}"
+            )
+            db.add(log)
+            db.commit()
+
+            return db_invoice
+
+        except Exception as e:
+            logger.error(f"[InvoiceService] Error en automatización RPA: {str(e)}")
+            log = ProcessLog(
+                user_id=None,
+                invoice_id=db_invoice.id,
+                status=InvoiceStatus.Error,
+                result_message=f"RPA Fallido: {str(e)}"
+            )
+            db.add(log)
+            db.commit()
+            raise HTTPException(
+                status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+                detail=f"Error al ejecutar el robot RPA: {str(e)}"
+            )
+
+    def update_status(self, db: Session, invoice_id: int, status: InvoiceStatus) -> Invoice:
+        """
+        Permite actualizar el estado de una factura manualmente (ej. Aprobar o Rechazar).
+        Registra la acción en la bitácora de logs.
+        """
+        logger.info(f"[InvoiceService] Actualizando manualmente el estado de factura ID {invoice_id} a: {status}")
+        db_invoice = self.get_invoice(db, invoice_id)
+
+        old_status = db_invoice.status
+        db_invoice.status = status
+        db.add(db_invoice)
+        db.commit()
+        db.refresh(db_invoice)
+
+        # Registrar en la bitácora
+        log = ProcessLog(
+            user_id=None,
+            invoice_id=db_invoice.id,
+            status=status,
+            result_message=f"Estado actualizado manualmente por el administrador de {old_status} a {status}."
+        )
+        db.add(log)
+        db.commit()
+
+        return db_invoice
 
 invoice_service = InvoiceService()

@@ -132,7 +132,7 @@ export default function Login({ onLoginSuccess }) {
               <input
                 type="password"
                 required
-                minLength={6}
+                minLength={isRegister ? 6 : 4}
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
                 placeholder="••••••••"

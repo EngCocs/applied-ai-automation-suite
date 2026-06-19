@@ -53,21 +53,23 @@ class OCRService:
             if not cleaned:
                 return 0.0
             
-            # Formatos comunes: "1,250.50" o "1.250,50"
-            if ',' in cleaned and '.' in cleaned:
-                if cleaned.rfind(',') > cleaned.rfind('.'):
-                    # Coma es el decimal (formato europeo/latino)
-                    cleaned = cleaned.replace('.', '').replace(',', '.')
-                else:
-                    # Punto es el decimal (formato americano)
-                    cleaned = cleaned.replace(',', '')
-            elif ',' in cleaned:
-                # Solo hay coma, ver si son 2 decimales
-                parts = cleaned.split(',')
-                if len(parts) == 2 and len(parts[1]) == 2:
-                    cleaned = cleaned.replace(',', '.')
-                else:
-                    cleaned = cleaned.replace(',', '')
+            # Identificar el último separador (coma o punto) como decimal y los anteriores como miles
+            separators = [i for i, char in enumerate(cleaned) if char in '.,']
+            if separators:
+                decimal_idx = separators[-1]
+                decimal_char = cleaned[decimal_idx]
+                
+                # Remover separadores de miles del entero
+                thousand_chars = '.,'.replace(decimal_char, '')
+                integer_part = cleaned[:decimal_idx]
+                for char in thousand_chars:
+                    integer_part = integer_part.replace(char, '')
+                # Quitar duplicados del mismo carácter decimal si por error de OCR aparecieran en la parte entera
+                integer_part = integer_part.replace(decimal_char, '')
+                
+                decimal_part = cleaned[decimal_idx + 1:]
+                cleaned = f"{integer_part}.{decimal_part}"
+            
             try:
                 return float(cleaned)
             except ValueError:
@@ -75,31 +77,32 @@ class OCRService:
 
         # Helper robusto para buscar montos después de una palabra clave
         def extract_amount_after_keyword(keyword_pattern: str) -> float:
-            # Busca la palabra clave e intenta encontrar el primer decimal en los 40 caracteres siguientes
-            match = re.search(keyword_pattern + r'[\s\S]{0,40}?([0-9]{1,3}(?:[.,]\d{3})*(?:[.,]\d{2}))', text, re.IGNORECASE)
+            # Busca la palabra clave e intenta encontrar el primer número (que empiece con dígito) en los 40 caracteres siguientes
+            match = re.search(keyword_pattern + r'[\s\S]{0,40}?(\d[\d.,]*)', text, re.IGNORECASE)
             if match:
                 return clean_amount(match.group(1))
-            # Fallback a un número simple
-            match_simple = re.search(keyword_pattern + r'[\s\S]{0,40}?([0-9]+[.,]?[0-9]*)', text, re.IGNORECASE)
-            if match_simple:
-                return clean_amount(match_simple.group(1))
             return 0.0
 
-        # 1. NIT (flexible con los caracteres separadores para tolerar puntos/guiones)
-        # Coincide con 'NIT. 9012345-6', 'NIT:9012345-6', 'NIT 9012345-6'
-        nit_match = re.search(r'(?i)\b(?:nit|rut)[\s\.:-]*([0-9Kk-]+)', text)
+        # 1. NIT (búsqueda posicional y formato estricto con tolerancia de OCR como NT, N1T, etc.)
+        nit_match = re.search(r'(?i)(?:nit|rut|nt|n1t|ni7|n\.i\.t\.)[\s\.:-]*(\d{6,8})[\s-]?([0-9Kk])\b', text)
         if nit_match:
-            nit = nit_match.group(1).strip()
+            nit = f"{nit_match.group(1)}-{nit_match.group(2)}"
         else:
-            # Búsqueda libre del formato de NIT guatemalteco (ej. 1234567-8)
-            nit_free = re.search(r'\b([0-9]{5,10}-[0-9Kk])\b', text)
-            if nit_free:
-                nit = nit_free.group(1).strip()
+            # Fallback a búsqueda flexible o general
+            nit_match_fallback = re.search(r'(?i)\b(?:nit|rut|nt|n1t|ni7|n\.i\.t\.)[\s\.:-]*([0-9Kk-]+)', text)
+            if nit_match_fallback:
+                nit = nit_match_fallback.group(1).strip()
+            else:
+                # Búsqueda libre del formato de NIT guatemalteco (ej. 1234567-8 o 1234567 8)
+                nit_free = re.search(r'\b(\d{5,10})[\s-]?([0-9Kk])\b', text)
+                if nit_free:
+                    nit = f"{nit_free.group(1)}-{nit_free.group(2)}"
 
-        # 2. Número de Factura (usa límites de palabra \b para evitar que coincida con prefijos como Numerode)
-        inv_match = re.search(r'(?i)\b(?:factura|invoice|no\.?|num\.?|número|numero)\b\s*(?:serie\s+[a-zA-Z0-9]+)?\s*[:#\.-]?\s*([a-zA-Z0-9-]+)', text)
+        # 2. Número de Factura (usa límites de palabra \b, tolera espacios internos ej: FAC 00001, pero evita saltos de línea)
+        inv_match = re.search(r'(?i)\b(?:factura|invoice|no\.?|num\.?|número|numero)\b\s*(?:serie\s+[a-zA-Z0-9]+)?\s*[:#\.-]?\s*([a-zA-Z0-9-]+(?:[ \t]+[a-zA-Z0-9-]+)*)', text)
         if inv_match:
-            invoice_number = inv_match.group(1).strip()
+            # Reemplazar múltiples espacios con un guion para normalizar (ej. "FAC 00001" -> "FAC-00001")
+            invoice_number = re.sub(r'\s+', '-', inv_match.group(1).strip())
         else:
             # Buscar cualquier identificador con guión que parezca serie-número
             inv_free = re.search(r'\b([A-Z0-9]{2,5}-\d{3,8})\b', text)
@@ -107,7 +110,7 @@ class OCRService:
                 invoice_number = inv_free.group(1).strip()
 
         # 3. Fecha (DD/MM/AAAA, AAAA-MM-DD, etc.)
-        date_match = re.search(r'(?i)\b(?:fecha|date|emisión|emision)\b[\s\S]{0,20}?(\d{1,2}[/-]\d{1,2}[/-]\d{2,4}|\d{4}[/-]\d{1,2}[/-]\d{1,2})', text)
+        date_match = re.search(r'(?i)\b(?:fecha|date|emisión|emision|fadha)\b[\s\S]{0,20}?(\d{1,2}[/-]\d{1,2}[/-]\d{2,4}|\d{4}[/-]\d{1,2}[/-]\d{1,2})', text)
         if not date_match:
             # Búsqueda general de cualquier formato de fecha en el documento
             date_match = re.search(r'\b(\d{1,2}[/-]\d{1,2}[/-]\d{2,4}|\d{4}[/-]\d{1,2}[/-]\d{1,2})\b', text)
@@ -130,18 +133,23 @@ class OCRService:
             issue_date = date.today()
 
         # 4. Proveedor
-        prov_match = re.search(r'(?i)(?:proveedor|emisor|vendedor|supplier|razon\s*social|razón\s*social)\s*[:\-]?\s*([^\n]+)', text)
+        prov_match = re.search(r'(?i)(?:proveedor|emisor|vendedor|supplier|razon\s*social|razón\s*social|provedor)\s*[:\-]?\s*([^\n]+)', text)
         if prov_match:
             provider_name = prov_match.group(1).strip()
         elif len(lines) > 0:
             # Si no hay etiqueta de proveedor, tomamos la primera línea del documento (suele ser el encabezado/nombre del emisor)
             provider_name = lines[0]
 
-        # 5. Montos usando el extractor robusto por proximidad
-        # Se añaden límites de palabra \b para evitar falsos positivos (como que 'total' coincida dentro de 'subtotal')
-        subtotal = extract_amount_after_keyword(r'\b(?:subtotal|sub-total|sub\s*total)\b')
-        taxes = extract_amount_after_keyword(r'\b(?:iva|impuesto|taxes|tax|impuestos)\b')
-        total = extract_amount_after_keyword(r'\b(?:total|neto|monto\s*total)\b')
+        # 5. Montos usando el extractor robusto por proximidad y tolerando errores de OCR comunes
+        subtotal = extract_amount_after_keyword(r'\b(?:subtotal|sub-total|sub\s*total|suoe|suototal|subt|sbtotal)\b')
+        taxes = extract_amount_after_keyword(r'\b(?:iva|impuesto|taxes|tax|impuestos|na\s*\d+x?|na|12x?)\b')
+        
+        # Total: búsqueda posicional e ignora símbolo Q (tolerando errores de OCR como TOIAL, TOTAI, T0TAL) y separadores ";"
+        total_match = re.search(r'(?i)(?:total|toial|totai|t0tal)[:;\s]*Q?\s*((?:\d{1,3}(?:[.,]\d{3})+|\d+)[.,]\d{2})', text)
+        if total_match:
+            total = clean_amount(total_match.group(1))
+        else:
+            total = extract_amount_after_keyword(r'\b(?:total|toial|totai|t0tal|neto|monto\s*total)\b')
 
         # Si el total dio cero pero el subtotal es válido, recalcular total
         if total == 0.0 and subtotal > 0.0:

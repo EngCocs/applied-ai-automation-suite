@@ -53,8 +53,11 @@ class CVService:
         # Escala de grises
         gray = cv2.cvtColor(img, cv2.COLOR_BGR2GRAY)
         
+        # Desenfoque Gaussiano leve para suavizar ruido y mejorar legibilidad de caracteres
+        blurred = cv2.GaussianBlur(gray, (3, 3), 0)
+        
         # Binarización / Thresholding tipo Otsu
-        _, thresh = cv2.threshold(gray, 0, 255, cv2.THRESH_BINARY + cv2.THRESH_OTSU)
+        _, thresh = cv2.threshold(blurred, 0, 255, cv2.THRESH_BINARY + cv2.THRESH_OTSU)
 
         # 3. Guardar la imagen limpia procesada
         cv2.imwrite(processed_path, thresh)
@@ -70,7 +73,8 @@ class CVService:
             if img is None:
                 return file_bytes
             gray = cv2.cvtColor(img, cv2.COLOR_BGR2GRAY)
-            _, thresholded = cv2.threshold(gray, 0, 255, cv2.THRESH_BINARY + cv2.THRESH_OTSU)
+            blurred = cv2.GaussianBlur(gray, (3, 3), 0)
+            _, thresholded = cv2.threshold(blurred, 0, 255, cv2.THRESH_BINARY + cv2.THRESH_OTSU)
             _, encoded_img = cv2.imencode('.png', thresholded)
             return encoded_img.tobytes()
         except Exception as e:
