@@ -46,6 +46,19 @@ services:
       db:
         condition: service_healthy
 
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+      args:
+        - VITE_API_URL=http://localhost:8000
+    container_name: smartinvoice_frontend
+    restart: always
+    ports:
+      - "3001:80"
+    depends_on:
+      - web
+
 volumes:
   # Declaración del volumen local para PostgreSQL
   postgres_data:

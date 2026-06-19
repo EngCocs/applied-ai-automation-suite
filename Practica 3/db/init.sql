@@ -48,3 +48,13 @@ CREATE TABLE process_logs (
 CREATE INDEX idx_users_username ON users(username);
 CREATE INDEX idx_providers_nit ON providers(nit);
 CREATE INDEX idx_invoices_invoice_number ON invoices(invoice_number);
+
+-- Usuario administrador por defecto
+-- La contraseña es 'admin' hasheada con bcrypt
+INSERT INTO users (username, email, hashed_password, is_active) 
+VALUES (
+    'admin', 
+    'admin@smartinvoice.com', 
+    '$2b$12$EixZaYVK1fsbw1ZfbX3OXePaWxn96p36wVp6u.bJ.W.2QeS/V8W3m', 
+    TRUE
+);
