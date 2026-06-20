@@ -301,3 +301,35 @@ def upload_invoice_to_erp(invoice_data: dict) -> dict:
 ### 3. Error de Descarga DNS `EAI_AGAIN` durante la Compilación en Redes Restringidas
 * **Causa**: Ejecutar `playwright install` en la etapa de `docker build` falla en entornos aislados o sin resolución DNS directa.
 * **Solución**: Retirar la descarga del navegador de la etapa de construcción de la imagen y realizar la descarga de forma dinámica al arrancar el contenedor en caliente, persistiendo la carpeta de instalación mediante volúmenes en `docker-compose.yml`.
+
+### 4. La aplicación se queda cargando infinitamente al intentar ingresar o realizar login
+* **Causa 1: Bloqueo de puertos a nivel de sistema operativo (Firewall UFW)**
+  * Por defecto, muchas distribuciones de Linux bloquean las conexiones entrantes a puertos no estándar. Si el puerto `3001` (frontend) está accesible pero el puerto `8000` (backend) está bloqueado, el navegador del cliente podrá descargar la aplicación React pero no podrá comunicarse con la API de FastAPI, resultando en un cuelgue infinito durante la petición de login.
+  * **Solución**: Abrir ambos puertos TCP en la máquina virtual:
+    ```bash
+    sudo ufw allow 3001/tcp
+    sudo ufw allow 8000/tcp
+    sudo ufw reload
+    ```
+
+* **Causa 2: Reglas de Red del Proveedor Cloud (Security Groups)**
+  * Proveedores como AWS, Azure, Google Cloud o DigitalOcean requieren configurar explícitamente reglas de entrada (inbound rules) en sus respectivas consolas web.
+  * **Solución**: Agregar una regla de entrada en el grupo de seguridad (Security Group) de la máquina virtual que permita tráfico TCP entrante en los puertos `3001` y `8000` para cualquier IP (`0.0.0.0/0`) o el rango específico deseado.
+
+* **Causa 3: Configuración incorrecta de la variable de entorno `VITE_API_URL` en compilación**
+  * La URL de la API se compila dentro de los archivos estáticos de React al construir el contenedor de frontend. Si se levanta el proyecto sin antes establecer el valor correcto en el archivo `.env` en la raíz del proyecto, el frontend intentará conectarse a `localhost` o a una IP obsoleta.
+  * **Solución**:
+    1. Asegurar que el archivo `.env` en la raíz de la VM tenga la línea correspondiente con la IP pública de la máquina virtual:
+       ```env
+       VITE_API_URL=http://<IP_PUBLICA_DE_TU_VM>:8000
+       ```
+    2. Recompilar los contenedores para forzar a Vite a usar la nueva IP en el empaquetado:
+       ```bash
+       docker compose down
+       docker compose up --build -d
+       ```
+
+* **Causa 4: Conflicto de CORS y Credenciales en FastAPI**
+  * Si se utiliza `allow_credentials=True` en la configuración de CORS de FastAPI junto con un comodín de orígenes `allow_origins=["*"]`, Starlette lanza un error fatal en el arranque (`RuntimeError`), causando que el contenedor del backend falle y quede en un ciclo infinito de reinicios.
+  * **Solución**: Asegurarse de tener `allow_credentials=False` si se usa `allow_origins=["*"]`, dado que el login y autenticación se realiza inyectando el token JWT manualmente en la cabecera `Authorization` de Axios y no requiere cookies automáticas. (Solucionado en la base de código actual).
+

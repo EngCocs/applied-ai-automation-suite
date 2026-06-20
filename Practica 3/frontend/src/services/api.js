@@ -1,7 +1,7 @@
 import axios from 'axios';
 
-// Usar la URL configurada en variables de entorno o fallback a localhost:8000
-const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:8000';
+// Usar la URL configurada en variables de entorno o fallback a la IP pública de la VM
+const API_URL = import.meta.env.VITE_API_URL || 'http://100.56.227.169:8000';
 
 const api = axios.create({
   baseURL: API_URL,
