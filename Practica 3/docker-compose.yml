@@ -42,6 +42,10 @@ services:
     volumes:
       # Montaje de volumen para desarrollo local (permite hot reload sin reconstruir)
       - ./backend/app:/app/app
+      # Cachear los modelos de EasyOCR para no descargarlos en cada reinicio/reconstrucción
+      - ./backend/easyocr_cache:/root/.EasyOCR
+      # Cachear los navegadores de Playwright para evitar descargas repetidas
+      - ./backend/playwright_cache:/root/.cache/ms-playwright
     depends_on:
       db:
         condition: service_healthy

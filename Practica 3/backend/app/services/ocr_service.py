@@ -140,12 +140,16 @@ class OCRService:
             # Si no hay etiqueta de proveedor, tomamos la primera línea del documento (suele ser el encabezado/nombre del emisor)
             provider_name = lines[0]
 
-        # 5. Montos usando el extractor robusto por proximidad y tolerando errores de OCR comunes
         subtotal = extract_amount_after_keyword(r'\b(?:subtotal|sub-total|sub\s*total|suoe|suototal|subt|sbtotal)\b')
-        taxes = extract_amount_after_keyword(r'\b(?:iva|impuesto|taxes|tax|impuestos|na\s*\d+x?|na|12x?)\b')
+        # Impuestos (IVA): búsqueda posicional robusta ignorando porcentaje opcional (ej: IVA 12% o IVA (12%))
+        taxes_match = re.search(r'(?i)\b(?:iva|impuesto|impuestos|taxes|tax)\b(?:\s*\(?\d+\s*%\)?|\s*\(\d+\)?|\s+12\b)?[:;\s\-]*Q?\s*((?:\d{1,3}(?:[.,]\d{3})+|\d+)[.,]\d{2})', text)
+        if taxes_match:
+            taxes = clean_amount(taxes_match.group(1))
+        else:
+            taxes = extract_amount_after_keyword(r'\b(?:iva|impuesto|taxes|tax|impuestos)\b')
         
         # Total: búsqueda posicional e ignora símbolo Q (tolerando errores de OCR como TOIAL, TOTAI, T0TAL) y separadores ";"
-        total_match = re.search(r'(?i)(?:total|toial|totai|t0tal)[:;\s]*Q?\s*((?:\d{1,3}(?:[.,]\d{3})+|\d+)[.,]\d{2})', text)
+        total_match = re.search(r'(?i)\b(?:total|toial|totai|t0tal)\b[:;\s]*Q?\s*((?:\d{1,3}(?:[.,]\d{3})+|\d+)[.,]\d{2})', text)
         if total_match:
             total = clean_amount(total_match.group(1))
         else:

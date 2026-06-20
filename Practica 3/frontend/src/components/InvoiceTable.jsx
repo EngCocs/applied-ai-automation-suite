@@ -133,6 +133,8 @@ export default function InvoiceTable({ invoices, loading, onRpaSuccess, onFilter
               <th className="px-6 py-4">Proveedor</th>
               <th className="px-6 py-4">NIT</th>
               <th className="px-6 py-4">Emisión</th>
+              <th className="px-6 py-4 text-right">Subtotal</th>
+              <th className="px-6 py-4 text-right">Impuestos</th>
               <th className="px-6 py-4 text-right">Total</th>
               <th className="px-6 py-4">Estado</th>
               <th className="px-6 py-4 text-center">Operaciones</th>
@@ -141,7 +143,7 @@ export default function InvoiceTable({ invoices, loading, onRpaSuccess, onFilter
           <tbody className="divide-y divide-slate-800/40 text-sm text-slate-300">
             {loading ? (
               <tr>
-                <td colSpan="7" className="px-6 py-12 text-center text-slate-400">
+                <td colSpan="9" className="px-6 py-12 text-center text-slate-400">
                   <div className="flex flex-col items-center justify-center gap-3">
                     <span className="w-8 h-8 border-2 border-primary-500 border-t-transparent rounded-full animate-spin"></span>
                     <span>Cargando facturas...</span>
@@ -150,7 +152,7 @@ export default function InvoiceTable({ invoices, loading, onRpaSuccess, onFilter
               </tr>
             ) : invoices.length === 0 ? (
               <tr>
-                <td colSpan="7" className="px-6 py-12 text-center text-slate-500">
+                <td colSpan="9" className="px-6 py-12 text-center text-slate-500">
                   No se encontraron facturas en este estado.
                 </td>
               </tr>
@@ -168,6 +170,12 @@ export default function InvoiceTable({ invoices, loading, onRpaSuccess, onFilter
                   </td>
                   <td className="px-6 py-4 text-xs">
                     {inv.issue_date}
+                  </td>
+                  <td className="px-6 py-4 text-right font-semibold text-slate-300">
+                    Q {(inv.subtotal || 0.0).toFixed(2)}
+                  </td>
+                  <td className="px-6 py-4 text-right text-slate-400">
+                    Q {(inv.taxes || 0.0).toFixed(2)}
                   </td>
                   <td className="px-6 py-4 text-right font-semibold text-slate-100">
                     Q {inv.total.toFixed(2)}

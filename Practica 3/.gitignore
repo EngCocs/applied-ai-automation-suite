@@ -5,3 +5,5 @@ __pycache__
 venv
 __init__.py
 
+backend/easyocr_cache/
+backend/playwright_cache/
