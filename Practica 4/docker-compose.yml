@@ -1,0 +1,14 @@
+services:
+  backend:
+    build:
+      context: ./robomaze_backend
+      dockerfile: Dockerfile
+    container_name: robomaze_backend
+    ports:
+      - "5000:5000"
+    environment:
+      - FLASK_ENV=development
+      - PYTHONUNBUFFERED=1
+    volumes:
+      - ./robomaze_backend:/app
+    restart: always
