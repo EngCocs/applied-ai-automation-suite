@@ -61,7 +61,7 @@ class MazeService:
             path=path_list,
             visited=visited_list,
             algorithm=algo,
-            message="Laberinto procesado exitosamente (simulado)." if success else "No se encontró solución."
+            message="Laberinto procesado exitosamente." if success else "No se encontró solución."
         )
 
     def get_predefined_mazes(self) -> Dict[int, Any]:
