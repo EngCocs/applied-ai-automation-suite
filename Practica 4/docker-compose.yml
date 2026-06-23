@@ -13,3 +13,18 @@ services:
     volumes:
       - ./robomaze_backend:/app
     restart: always
+
+  frontend:
+    build:
+      context: ./robomaze_frontend
+      dockerfile: Dockerfile
+    container_name: robomaze_frontend
+    ports:
+      - "5173:5173"
+    volumes:
+      - ./robomaze_frontend:/app
+      - /app/node_modules
+    restart: always
+    depends_on:
+      - backend
+
