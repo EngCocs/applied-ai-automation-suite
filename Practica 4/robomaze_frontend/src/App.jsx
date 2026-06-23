@@ -146,7 +146,10 @@ export default function App() {
   };
 
   // Animation timeline coordination
-  const animateResults = (visitedList, pathList, success, msg) => {
+  const animateResults = (visitedList = [], pathList = [], success, msg) => {
+    const visitedArr = Array.isArray(visitedList) ? visitedList : [];
+    const pathArr = Array.isArray(pathList) ? pathList : [];
+
     setIsAnimating(true);
     setVisitedCells([]);
     setPathCells([]);
@@ -154,16 +157,22 @@ export default function App() {
     let visitedIndex = 0;
 
     const animateVisited = () => {
-      if (visitedIndex < visitedList.length) {
-        setVisitedCells((prev) => [...prev, visitedList[visitedIndex]]);
+      if (visitedIndex < visitedArr.length) {
+        const nextCell = visitedArr[visitedIndex];
+        if (nextCell) {
+          setVisitedCells((prev) => [...prev, nextCell]);
+        }
         visitedIndex++;
         setTimeout(animateVisited, animationSpeed);
       } else {
         // Start animating path cells
         let pathIndex = 0;
         const animatePath = () => {
-          if (pathIndex < pathList.length) {
-            setPathCells((prev) => [...prev, pathList[pathIndex]]);
+          if (pathIndex < pathArr.length) {
+            const nextCell = pathArr[pathIndex];
+            if (nextCell) {
+              setPathCells((prev) => [...prev, nextCell]);
+            }
             pathIndex++;
             setTimeout(animatePath, animationSpeed * 1.5);
           } else {
@@ -172,8 +181,8 @@ export default function App() {
             setStats({
               success,
               algorithm,
-              pathLength: pathList.length,
-              visitedCount: visitedList.length,
+              pathLength: pathArr.length,
+              visitedCount: visitedArr.length,
               message: msg,
               hasRun: true
             });

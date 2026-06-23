@@ -34,8 +34,8 @@ export default function MazeGrid({
   const getCellClassName = (row, col, value) => {
     const isStart = start && start.row === row && start.col === col;
     const isEnd = end && end.row === row && end.col === col;
-    const isPath = pathCells.some(cell => cell[0] === row && cell[1] === col);
-    const isVisited = visitedCells.some(cell => cell[0] === row && cell[1] === col);
+    const isPath = pathCells.some(cell => cell && cell[0] === row && cell[1] === col);
+    const isVisited = visitedCells.some(cell => cell && cell[0] === row && cell[1] === col);
 
     let base = "aspect-square w-full rounded border flex items-center justify-center transition-all duration-200 select-none cursor-pointer ";
 
