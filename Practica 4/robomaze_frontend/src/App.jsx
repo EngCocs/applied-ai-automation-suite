@@ -33,13 +33,17 @@ export default function App() {
   const [pathCells, setPathCells] = useState([]);
   const [isAnimating, setIsAnimating] = useState(false);
   
+  const [bfsStats, setBfsStats] = useState(null);
+  const [dfsStats, setDfsStats] = useState(null);
+  
   const [stats, setStats] = useState({
     success: false,
     algorithm: '',
     pathLength: 0,
     visitedCount: 0,
     message: '',
-    hasRun: false
+    hasRun: false,
+    executionTime: 0
   });
 
   // Load predefined mazes on component mount
@@ -89,8 +93,11 @@ export default function App() {
       pathLength: 0,
       visitedCount: 0,
       message: '',
-      hasRun: false
+      hasRun: false,
+      executionTime: 0
     });
+    setBfsStats(null);
+    setDfsStats(null);
   };
 
   const onClearAll = () => {
@@ -146,7 +153,7 @@ export default function App() {
   };
 
   // Animation timeline coordination
-  const animateResults = (visitedList = [], pathList = [], success, msg) => {
+  const animateResults = (visitedList = [], pathList = [], success, msg, execTime = 0, algoName = '') => {
     const visitedArr = Array.isArray(visitedList) ? visitedList : [];
     const pathArr = Array.isArray(pathList) ? pathList : [];
 
@@ -177,15 +184,22 @@ export default function App() {
             setTimeout(animatePath, animationSpeed * 1.5);
           } else {
             // Animation finished
-            setIsAnimating(false);
-            setStats({
+            const runStats = {
               success,
-              algorithm,
+              algorithm: algoName,
               pathLength: pathArr.length,
               visitedCount: visitedArr.length,
               message: msg,
-              hasRun: true
-            });
+              hasRun: true,
+              executionTime: execTime
+            };
+            setStats(runStats);
+            if (algoName === 'bfs') {
+              setBfsStats(runStats);
+            } else if (algoName === 'dfs') {
+              setDfsStats(runStats);
+            }
+            setIsAnimating(false);
           }
         };
         animatePath();
@@ -196,7 +210,19 @@ export default function App() {
   };
 
   const onSolve = async () => {
-    clearPathAndVisited();
+    // Note: Do NOT clear bfsStats/dfsStats here, only clear pathCells and visitedCells and current stats
+    setVisitedCells([]);
+    setPathCells([]);
+    setStats({
+      success: false,
+      algorithm: '',
+      pathLength: 0,
+      visitedCount: 0,
+      message: '',
+      hasRun: false,
+      executionTime: 0
+    });
+
     try {
       let response;
       if (currentMazeId !== null) {
@@ -215,8 +241,8 @@ export default function App() {
         });
       }
 
-      const { success, visited, path, message } = response;
-      animateResults(visited, path, success, message);
+      const { success, visited, path, message, execution_time } = response;
+      animateResults(visited, path, success, message, execution_time, algorithm);
     } catch (err) {
       alert(`Error resolviendo el laberinto: ${err.message}`);
     }
@@ -270,6 +296,8 @@ export default function App() {
           <StatsPanel 
             stats={stats}
             isAnimating={isAnimating}
+            bfsStats={bfsStats}
+            dfsStats={dfsStats}
           />
         </section>
       </main>

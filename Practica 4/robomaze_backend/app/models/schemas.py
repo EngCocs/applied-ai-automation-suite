@@ -21,3 +21,5 @@ class SolveResponse:
     visited: List[List[int]]  # Nodos explorados en orden
     algorithm: str
     message: str
+    execution_time: float = 0.0
+

@@ -37,6 +37,9 @@ class MazeService:
             start_pos = (request_data.start.row, request_data.start.col)
             end_pos = (request_data.end.row, request_data.end.col)
 
+        import time
+        start_time = time.perf_counter()
+
         # 2. Ejecutar el resolvedor seleccionado
         algo = request_data.algorithm.lower()
         if algo == 'bfs':
@@ -52,6 +55,9 @@ class MazeService:
                 message=f"Algoritmo '{request_data.algorithm}' no soportado. Use 'bfs' o 'dfs'."
             )
 
+        end_time = time.perf_counter()
+        exec_time = round((end_time - start_time) * 1000, 4)
+
         # Convertir tuplas a listas de coordenadas [[r, c], ...]
         path_list = [list(pos) for pos in path]
         visited_list = [list(pos) for pos in visited]
@@ -61,7 +67,8 @@ class MazeService:
             path=path_list,
             visited=visited_list,
             algorithm=algo,
-            message="Laberinto procesado exitosamente." if success else "No se encontró solución."
+            message="Laberinto procesado exitosamente." if success else "No se encontró solución.",
+            execution_time=exec_time
         )
 
     def get_predefined_mazes(self) -> Dict[int, Any]:
