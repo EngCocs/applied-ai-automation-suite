@@ -61,6 +61,14 @@ flowchart LR
 * Integración de motores de inferencia lógica en SWI-Prolog (`pyswip`), pipelines de procesamiento documental (OpenCV + EasyOCR) y automatización RPA headless (Playwright).
 * Construcción de APIs REST modulares en FastAPI y Flask, interfaces SPA en React + Vite + Tailwind CSS, bots asíncronos de Telegram y despliegue reproducible con Docker Compose.
 
+## Documentación técnica detallada
+
+* **Doctor Byte (Sistema Experto):** [Manual Técnico](./Proyecto1/doc/Manual_Tecnico.md) · [Manual de Usuario](./Proyecto1/doc/Manual_Usuario.md)
+* **SmartInvoice (OCR, Visión y RPA):** [Manual Técnico](./Practica%203/docs/Manual%20Tecnico.md) · [Manual de Usuario](./Practica%203/docs/Manual%20Usuario.md)
+* **RoboMaze Solver (BFS / DFS):** [Manual Técnico](./Practica%204/doc/Manual%20Tecnico.md) · [Manual de Usuario](./Practica%204/doc/Manual%20Usuario.md) · [README del Backend](./Practica%204/robomaze_backend/README.md)
+* **SmartBot (FAQs y Telegram):** [Manual Técnico](./Practica2/doc/Manual%20Tecnico.md) · [Manual de Usuario](./Practica2/doc/Manual%20Usuario.md)
+* **Buscador Lógico de Rutas:** [Manual Técnico](./Practica1/doc/ManualTecnico.md) · [Manual de Usuario](./Practica1/doc/ManualUsuario.md)
+
 ## Guía rápida de instalación y ejecución local
 
 1. Copia la plantilla `.env.example` en el módulo que desees ejecutar y configura las variables requeridas:
