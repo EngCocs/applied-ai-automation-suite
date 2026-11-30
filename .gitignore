@@ -1,0 +1,30 @@
+# Entornos virtuales y Python
+.venv/
+venv/
+env/
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+
+# Variables de entorno y secretos
+.env
+.env.*
+!.env.example
+
+# Node.js y builds frontend
+node_modules/
+dist/
+build/
+
+# Caches y logs
+.pytest_cache/
+.mypy_cache/
+*.log
+logs/
+
+# Editores y sistema operativo
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
